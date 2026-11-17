@@ -28,3 +28,209 @@
 {"event":"agent_started","level":"info","machineId":"pi","providers":"utmp","source":"agent","time":"2026-11-17T00:27:35.145209505Z","version":"2.0.0"}
 {"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T11:07:46.19051623Z"}
 {"event":"lease_created","leaseId":"a05fbd7a-efe6-4a82-ac08-579a33cdd041","level":"info","machineId":"hepheastus","owner":"manual","time":"2026-11-17T11:08:42.023280244Z"}
+{"event":"agent_connected","level":"info","machineId":"hepheastus","time":"2026-11-17T11:21:20.555877062Z","version":"2.0.0"}
+{"event":"agent_started","level":"info","machineId":"hepheastus","providers":"utmp,procs=screen|tmux,file=/host/run/orch.hold","source":"agent","time":"2026-11-17T11:21:20.548719348Z","version":"2.0.0"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T11:23:55.781800055Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"e463a6d6-9798-47be-aa47-628ca794f029","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T11:24:00.801758595Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T11:24:14.934930863Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.minecraft","time":"2026-11-17T11:26:31.275545302Z"}
+{"error":"listen tcp 0.0.0.0:25565: bind: address already in use","event":"relay_listen_failed","level":"error","route":"tcp:25565","time":"2026-11-17T11:26:31.789561243Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30545,"service":"minecraft","source":"agent","time":"2026-11-17T11:27:01.821432141Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30563,"service":"minecraft","source":"agent","time":"2026-11-17T11:28:22.621861593Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30530,"service":"minecraft","source":"agent","time":"2026-11-17T11:36:39.786761491Z"}
+{"event":"server_started","level":"info","listen":"0.0.0.0:3000","time":"2026-11-17T11:37:02.673918068Z","version":"2.0.0","wakeListen":"127.0.0.1:3001"}
+{"event":"machine_online","level":"info","machineId":"pi","time":"2026-11-17T11:37:02.677745112Z"}
+{"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T11:37:02.678031646Z"}
+{"event":"caddy_applied","level":"info","sites":24,"time":"2026-11-17T11:37:03.193610658Z"}
+{"backend":"192.168.1.102:25565","event":"relay_listening","level":"info","name":"hepheastus.minecraft/game","protocol":"minecraft","route":"tcp:25565","time":"2026-11-17T11:37:03.205632783Z"}
+{"event":"pihole_synced","level":"info","names":24,"time":"2026-11-17T11:37:03.60294531Z"}
+{"event":"agent_connected","level":"info","machineId":"pi","time":"2026-11-17T11:37:03.675482985Z","version":"2.0.0"}
+{"event":"agent_started","level":"info","machineId":"pi","providers":"utmp","source":"agent","time":"2026-11-17T11:37:02.667502298Z","version":"2.0.0"}
+{"event":"agent_connected","level":"info","machineId":"hepheastus","time":"2026-11-17T11:37:05.081391858Z","version":"2.0.0"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T11:37:05.177430161Z"}
+{"event":"lease_created","key":"relay:tcp:25565","leaseId":"4a8bc814-9e1b-4026-b2a4-409edafb6d63","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T11:37:11.501840875Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":151,"service":"minecraft","source":"agent","time":"2026-11-17T11:37:11.654703635Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.minecraft","time":"2026-11-17T11:37:50.683916006Z","wakeLatencyMs":39182}
+{"event":"service_unready","level":"warn","service":"hepheastus.paperless","time":"2026-11-17T11:53:10.926999133Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T11:53:15.685136816Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:15.96011765Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:18.965574665Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:21.982570755Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:24.99085829Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:28.009753931Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:31.018673105Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:34.035925341Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:37.044785831Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:40.061682404Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:43.070048234Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:46.095569865Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:49.105081995Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:52.130415647Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:55.137847803Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:53:58.15548459Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:54:01.163949029Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T11:54:04.186636363Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T11:54:05.850760688Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T11:54:26.676554733Z"}
+{"event":"lease_released","leaseId":"a05fbd7a-efe6-4a82-ac08-579a33cdd041","level":"info","machineId":"hepheastus","owner":"manual","time":"2026-11-17T11:54:44.095085523Z"}
+{"event":"lease_expired","leaseId":"4a8bc814-9e1b-4026-b2a4-409edafb6d63","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T11:54:47.675450335Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":1217,"service":"minecraft","source":"agent","time":"2026-11-17T11:54:48.892726433Z"}
+{"event":"lease_released","leaseId":"e463a6d6-9798-47be-aa47-628ca794f029","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T11:54:59.133354665Z"}
+{"event":"shutdown_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T11:58:02.676887629Z","via":"agent"}
+{"event":"shutdown_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T11:58:02.677957948Z","via":"agent"}
+{"event":"service_removed","level":"info","service":"hepheastus.minecraft","time":"2026-11-17T11:58:02.683802668Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T11:58:02.68413033Z"}
+{"command":"nsenter -t 1 -m -u -i -n -p -- systemctl poweroff","event":"sleep_executing","level":"info","machineId":"hepheastus","source":"agent","time":"2026-11-17T11:58:02.681357058Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T11:58:02.710254247Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.minecraft","time":"2026-11-17T11:58:02.710381671Z"}
+{"event":"machine_offline","level":"info","machineId":"hepheastus","time":"2026-11-17T11:58:24.675291659Z"}
+{"event":"lease_created","key":"relay:tcp:25565","leaseId":"6d49186a-4309-4f64-bf30-c1cafaa9f480","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T12:00:41.134598118Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:00:43.136876266Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:00:43.137737199Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:01:14.676025823Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:01:14.676583353Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:01:44.676468888Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:01:44.677012955Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:02:19.675452783Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:02:19.675974276Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:02:49.675701189Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:02:49.676561826Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:03:19.675926953Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:03:19.67643115Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:03:49.675997888Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:03:49.676542937Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:04:19.675575776Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:04:19.676072343Z"}
+{"event":"lease_released","leaseId":"6d49186a-4309-4f64-bf30-c1cafaa9f480","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T12:04:48.436390628Z"}
+{"error":"exit status 255: Warning: Identity file /ssh/orchestrator_ed25519 not accessible: No such file or directory.\nssh: connect to host 192.168.1.102 port 22: Operation timed out","event":"shutdown_failed","level":"error","machineId":"hepheastus","time":"2026-11-17T12:04:55.243184411Z"}
+{"event":"agent_connected","level":"info","machineId":"hepheastus","time":"2026-11-17T12:06:00.000980092Z","version":"2.0.0"}
+{"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T12:06:00.001124367Z"}
+{"event":"agent_started","level":"info","machineId":"hepheastus","providers":"utmp,procs=screen|tmux,file=/host/run/orch.hold","source":"agent","time":"2026-11-17T12:05:57.533332222Z","version":"2.0.0"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"281199e5-f407-48c2-a4c7-c73f580a2a23","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T12:06:05.024992585Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T12:06:29.677200632Z"}
+{"event":"lease_released","leaseId":"281199e5-f407-48c2-a4c7-c73f580a2a23","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T12:15:20.401765292Z"}
+{"event":"shutdown_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:15:28.961858375Z","via":"ui"}
+{"event":"shutdown_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:15:28.962156075Z","via":"agent"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T12:15:28.967856225Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.minecraft","time":"2026-11-17T12:15:28.967952612Z"}
+{"command":"nsenter -t 1 -m -u -i -n -p -- systemctl poweroff","event":"sleep_executing","level":"info","machineId":"hepheastus","source":"agent","time":"2026-11-17T12:15:28.967284628Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T12:15:29.006355213Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.minecraft","time":"2026-11-17T12:15:29.006508434Z"}
+{"event":"lease_created","key":"relay:tcp:25565","leaseId":"217a7fd9-1d40-474f-a468-240728b901b2","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T12:15:49.569928751Z"}
+{"event":"machine_offline","level":"info","machineId":"hepheastus","time":"2026-11-17T12:15:49.675629213Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:15:49.675776693Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:15:49.67611904Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T12:16:19.676151361Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T12:16:19.676850204Z"}
+{"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T12:16:22.677093399Z"}
+{"event":"machine_boot_latency","level":"info","machineId":"hepheastus","ms":33002,"time":"2026-11-17T12:16:22.677407746Z"}
+{"event":"agent_started","level":"info","machineId":"hepheastus","providers":"utmp,procs=screen|tmux,file=/host/run/orch.hold","source":"agent","time":"2026-11-17T12:16:20.66969938Z","version":"2.0.0"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"f1463fa6-2cd8-42b6-b362-f1872034eefe","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T12:16:23.039632613Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":264,"service":"minecraft","source":"agent","time":"2026-11-17T12:16:22.856463996Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T12:17:02.427520327Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.minecraft","time":"2026-11-17T12:17:20.684183379Z","wakeLatencyMs":91115}
+{"event":"lease_expired","leaseId":"217a7fd9-1d40-474f-a468-240728b901b2","level":"info","machineId":"hepheastus","owner":"relay:hepheastus.minecraft/game","service":"hepheastus.minecraft","time":"2026-11-17T12:32:37.675301334Z"}
+{"event":"service_unready","level":"warn","service":"hepheastus.minecraft","time":"2026-11-17T12:32:40.677238156Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":1182,"service":"minecraft","source":"agent","time":"2026-11-17T12:32:38.859050192Z"}
+{"event":"service_unready","level":"warn","service":"hepheastus.paperless","time":"2026-11-17T13:07:17.926967372Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:07:25.158018166Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/hepheastus.paperless/logs","time":"2026-11-17T13:07:28.177298621Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T13:07:30.174598529Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:07:50.427206832Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:12:46.87213502Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T13:12:51.890779781Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:13:12.676253219Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"pi.forgejo-watcher","time":"2026-11-17T13:14:46.143219443Z"}
+{"event":"service_ready","level":"info","service":"pi.forgejo-watcher","time":"2026-11-17T13:14:46.175667217Z"}
+{"event":"container_start","level":"info","machineId":"pi","ms":318,"service":"forgejo-watcher","source":"agent","time":"2026-11-17T13:17:27.575961689Z"}
+{"event":"service_ready","level":"info","service":"pi.forgejo-watcher","time":"2026-11-17T13:17:27.926166973Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.runner","time":"2026-11-17T13:22:03.760603351Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":99,"service":"runner","source":"agent","time":"2026-11-17T13:22:03.8624784Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.runner","time":"2026-11-17T13:22:04.176262901Z"}
+{"event":"lease_expired","leaseId":"f1463fa6-2cd8-42b6-b362-f1872034eefe","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T13:35:07.674914982Z"}
+{"event":"shutdown_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T13:38:12.676146854Z","via":"agent"}
+{"event":"shutdown_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T13:38:12.676366036Z","via":"agent"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:38:12.68327827Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.minecraft","time":"2026-11-17T13:38:12.683926002Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.runner","time":"2026-11-17T13:38:12.68399889Z"}
+{"command":"nsenter -t 1 -m -u -i -n -p -- systemctl poweroff","event":"sleep_executing","level":"info","machineId":"hepheastus","source":"agent","time":"2026-11-17T13:38:12.68012024Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.runner","time":"2026-11-17T13:38:12.723431511Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"hepheastus.paperless","time":"2026-11-17T13:38:12.723561157Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.minecraft","time":"2026-11-17T13:38:12.723608804Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.runner","time":"2026-11-17T13:38:12.926517698Z"}
+{"event":"machine_offline","level":"info","machineId":"hepheastus","time":"2026-11-17T13:38:34.675898107Z"}
+{"event":"service_removed","level":"info","service":"pi.forgejo-watcher","time":"2026-11-17T13:47:39.002575083Z"}
+{"error":"Unknown service","event":"api_error","level":"error","path":"/api/services/pi.forgejo-watcher/logs","time":"2026-11-17T13:47:40.594276276Z"}
+{"event":"lease_created","key":"forgejo","leaseId":"6aedb532-cba7-4312-874e-939d795f7e49","level":"info","machineId":"hepheastus","owner":"forgejo","time":"2026-11-17T13:47:42.652043434Z"}
+{"event":"service_discovered","level":"info","mode":"always","service":"pi.forgejo-watcher","time":"2026-11-17T13:47:42.696750398Z"}
+{"event":"service_ready","level":"info","service":"pi.forgejo-watcher","time":"2026-11-17T13:47:42.925653962Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T13:47:44.653390436Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T13:47:44.654044465Z"}
+{"event":"wake_requested","level":"info","machineId":"hepheastus","time":"2026-11-17T13:48:14.675410515Z"}
+{"event":"wake_command_sent","level":"info","machineId":"hepheastus","time":"2026-11-17T13:48:14.675934952Z"}
+{"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T13:48:17.676255038Z"}
+{"event":"machine_boot_latency","level":"info","machineId":"hepheastus","ms":33023,"time":"2026-11-17T13:48:17.676465016Z"}
+{"event":"agent_connected","level":"info","machineId":"hepheastus","time":"2026-11-17T13:48:17.89357891Z","version":"2.0.0"}
+{"event":"agent_started","level":"info","machineId":"hepheastus","providers":"utmp,procs=screen|tmux,file=/host/run/orch.hold","source":"agent","time":"2026-11-17T13:48:15.586811727Z","version":"2.0.0"}
+{"event":"service_ready","level":"info","service":"hepheastus.runner","time":"2026-11-17T13:48:17.926276053Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"1afd90e0-dcc9-4cf9-ad35-8ff0eed8a966","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T13:48:22.918839974Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:48:50.677217621Z"}
+{"event":"lease_released","leaseId":"6aedb532-cba7-4312-874e-939d795f7e49","level":"info","machineId":"hepheastus","owner":"forgejo","time":"2026-11-17T13:49:12.638734715Z"}
+{"event":"lease_released","leaseId":"1afd90e0-dcc9-4cf9-ad35-8ff0eed8a966","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T13:49:19.091611358Z"}
+{"event":"service_removed","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:50:19.337423943Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.paperless","time":"2026-11-17T13:50:44.418979219Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"113950db-ba60-40d1-ac79-407df618939b","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T13:50:44.756391326Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":16689,"service":"paperless","source":"agent","time":"2026-11-17T13:51:01.108249775Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":141,"service":"paperless","source":"agent","time":"2026-11-17T13:51:04.972253358Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T13:51:27.177858939Z"}
+{"event":"service_discovered","level":"info","mode":"ondemand","service":"hepheastus.convertx","time":"2026-11-17T13:52:40.374847415Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.convertx","time":"2026-11-17T13:52:40.427066069Z"}
+{"event":"lease_created","key":"activity:hepheastus.convertx","leaseId":"09bb8102-a9c7-41c8-9747-690050ca4ba7","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.convertx","time":"2026-11-17T13:52:40.549201871Z"}
+{"event":"service_unready","level":"warn","service":"hepheastus.convertx","time":"2026-11-17T13:53:10.678263481Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30125,"service":"convertx","source":"agent","time":"2026-11-17T13:53:10.502074544Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":137,"service":"convertx","source":"agent","time":"2026-11-17T13:53:10.837347804Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.convertx","time":"2026-11-17T13:53:11.42728596Z"}
+{"event":"lease_created","leaseId":"0dc6a078-8315-4e9c-9f63-9cd60d2bdd2d","level":"info","machineId":"hepheastus","owner":"manual","time":"2026-11-17T13:56:31.134409626Z"}
+{"event":"lease_expired","leaseId":"09bb8102-a9c7-41c8-9747-690050ca4ba7","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.convertx","time":"2026-11-17T13:57:27.674885507Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30146,"service":"convertx","source":"agent","time":"2026-11-17T13:57:57.822621094Z"}
+{"event":"lease_released","leaseId":"0dc6a078-8315-4e9c-9f63-9cd60d2bdd2d","level":"info","machineId":"hepheastus","owner":"manual","time":"2026-11-17T13:59:50.833970128Z"}
+{"event":"lease_created","key":"http:d.convertx.home","leaseId":"aded5756-1d93-4925-9b1d-09cc64644474","level":"info","machineId":"hepheastus","owner":"http:convertx.home","time":"2026-11-17T14:00:15.448117876Z"}
+{"event":"lease_released","leaseId":"aded5756-1d93-4925-9b1d-09cc64644474","level":"info","machineId":"hepheastus","owner":"http:convertx.home","time":"2026-11-17T14:01:12.872107727Z"}
+{"event":"lease_created","key":"http:d.convertx.home","leaseId":"271ddba8-eaff-47c8-b324-c85fab5a05ba","level":"info","machineId":"hepheastus","owner":"http:convertx.home","time":"2026-11-17T14:01:14.227823039Z"}
+{"event":"caddy_applied","level":"info","sites":24,"time":"2026-11-17T14:03:19.01845411Z"}
+{"event":"lease_created","key":"http:hepheastus.convertx","leaseId":"a77cbec0-5814-4f89-8547-154ad7f456f0","level":"info","machineId":"hepheastus","owner":"http","service":"hepheastus.convertx","time":"2026-11-17T14:03:21.007880553Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":141,"service":"convertx","source":"agent","time":"2026-11-17T14:03:21.150121657Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.convertx","time":"2026-11-17T14:03:21.427204374Z","wakeLatencyMs":420}
+{"event":"caddy_applied","level":"info","sites":24,"time":"2026-11-17T14:03:30.112353162Z"}
+{"event":"lease_released","leaseId":"271ddba8-eaff-47c8-b324-c85fab5a05ba","level":"info","machineId":"hepheastus","owner":"http:convertx.home","time":"2026-11-17T14:03:59.250251208Z"}
+{"event":"lease_expired","leaseId":"113950db-ba60-40d1-ac79-407df618939b","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:04:02.674599912Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"3c0ad6f6-a53d-4080-b51c-3c36f3e22cd4","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:04:02.880958459Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":6703,"service":"paperless","source":"agent","time":"2026-11-17T14:04:09.380138776Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":138,"service":"paperless","source":"agent","time":"2026-11-17T14:04:13.071340718Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T14:04:34.677482303Z"}
+{"event":"lease_expired","leaseId":"a77cbec0-5814-4f89-8547-154ad7f456f0","level":"info","machineId":"hepheastus","owner":"http","service":"hepheastus.convertx","time":"2026-11-17T14:07:22.674689139Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":30130,"service":"convertx","source":"agent","time":"2026-11-17T14:07:52.805620198Z"}
+{"event":"lease_expired","leaseId":"3c0ad6f6-a53d-4080-b51c-3c36f3e22cd4","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:11:52.674415251Z"}
+{"event":"service_unready","level":"warn","service":"hepheastus.paperless","time":"2026-11-17T14:11:53.427352875Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"dea12c93-8ff4-43d3-918b-6c5befaa7dfb","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:11:53.737155966Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":6462,"service":"paperless","source":"agent","time":"2026-11-17T14:11:59.138573477Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":152,"service":"paperless","source":"agent","time":"2026-11-17T14:12:03.935827789Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T14:12:25.678642735Z"}
+{"event":"lease_expired","leaseId":"dea12c93-8ff4-43d3-918b-6c5befaa7dfb","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:16:32.6746178Z"}
+{"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"c26232c2-820b-46e5-a66e-31e82f0f5232","level":"info","machineId":"hepheastus","owner":"activity","service":"hepheastus.paperless","time":"2026-11-17T14:16:34.089703978Z"}
+{"event":"service_unready","level":"warn","service":"hepheastus.paperless","time":"2026-11-17T14:16:42.426439622Z"}
+{"event":"container_stop","level":"info","machineId":"hepheastus","ms":6797,"service":"paperless","source":"agent","time":"2026-11-17T14:16:39.474150628Z"}
+{"event":"container_start","level":"info","machineId":"hepheastus","ms":134,"service":"paperless","source":"agent","time":"2026-11-17T14:16:44.270590731Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T14:17:05.927502597Z"}
+{"event":"server_started","level":"info","listen":"0.0.0.0:3000","time":"2026-11-17T14:19:02.106711557Z","version":"2.0.0","wakeListen":"127.0.0.1:3001"}
+{"event":"machine_online","level":"info","machineId":"pi","time":"2026-11-17T14:19:02.109762961Z"}
+{"event":"machine_online","level":"info","machineId":"hepheastus","time":"2026-11-17T14:19:02.1113077Z"}
+{"event":"agent_connected","level":"info","machineId":"pi","time":"2026-11-17T14:19:02.15247433Z","version":"2.0.0"}
+{"event":"agent_started","level":"info","machineId":"pi","providers":"utmp","source":"agent","time":"2026-11-17T14:19:02.094016889Z","version":"2.0.0"}
+{"event":"service_ready","level":"info","service":"pi.forgejo-watcher","time":"2026-11-17T14:19:02.357651228Z"}
+{"event":"caddy_applied","level":"info","sites":24,"time":"2026-11-17T14:19:02.626191245Z"}
+{"backend":"192.168.1.102:25565","event":"relay_listening","level":"info","name":"hepheastus.minecraft/game","protocol":"minecraft","route":"tcp:25565","time":"2026-11-17T14:19:02.63722473Z"}
+{"event":"pihole_synced","level":"info","names":24,"time":"2026-11-17T14:19:03.035168263Z"}
+{"event":"agent_connected","level":"info","machineId":"hepheastus","time":"2026-11-17T14:19:04.394584867Z","version":"2.0.0"}
+{"event":"service_ready","level":"info","service":"hepheastus.runner","time":"2026-11-17T14:19:04.608128768Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T14:19:04.609614952Z"}
