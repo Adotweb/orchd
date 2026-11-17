@@ -1,13 +1,13 @@
 {
   "leases": [
     {
-      "id": "c26232c2-820b-46e5-a66e-31e82f0f5232",
+      "id": "94c1cf41-a6e6-4505-a6bb-99598cc01704",
       "machineId": "hepheastus",
       "service": "hepheastus.paperless",
       "key": "activity:hepheastus.paperless",
-      "owner": "activity",
-      "createdAt": 1794924994089,
-      "expiresAt": 1794925444664
+      "owner": "activity:net",
+      "createdAt": 1794925474962,
+      "expiresAt": 1794925735235
     }
   ],
   "domains": [
@@ -181,10 +181,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925209685,
+      "reportedAt": 1794925495235,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925209685,
+      "lastRxAt": 1794925495235,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -241,10 +241,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925209685,
+      "reportedAt": 1794925495235,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925209685,
+      "lastRxAt": 1794925495235,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -297,12 +297,12 @@
         "org.opencontainers.image.version": "3.0.5"
       },
       "running": true,
-      "ready": true,
-      "runningSince": 1794925144394,
-      "reportedAt": 1794925209685,
+      "ready": false,
+      "runningSince": 1794925485183,
+      "reportedAt": 1794925495235,
       "wakeRequestedAt": 0,
-      "lastRx": 302926,
-      "lastRxAt": 1794925209685,
+      "lastRx": 124019,
+      "lastRxAt": 1794925495235,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -346,11 +346,11 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794925144394,
-      "reportedAt": 1794925209685,
+      "runningSince": 1794925474096,
+      "reportedAt": 1794925495235,
       "wakeRequestedAt": 0,
-      "lastRx": 277306904,
-      "lastRxAt": 1794925209685,
+      "lastRx": 277358746,
+      "lastRxAt": 1794925495235,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -384,13 +384,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794925142152,
-      "reportedAt": 1794925207555,
+      "runningSince": 1794925470150,
+      "reportedAt": 1794925495151,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925207555,
+      "lastRxAt": 1794925495151,
       "lastTx": 0,
-      "lastCpu": 2301961000
+      "lastCpu": 2477729000
     }
   ]
 }
