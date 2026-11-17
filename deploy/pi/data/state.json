@@ -7,7 +7,7 @@
       "key": "activity:hepheastus.paperless",
       "owner": "activity:net",
       "createdAt": 1794925474962,
-      "expiresAt": 1794925735235
+      "expiresAt": 1794926043702
     }
   ],
   "domains": [
@@ -181,10 +181,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925495235,
+      "reportedAt": 1794925969465,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925495235,
+      "lastRxAt": 1794925969465,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -241,10 +241,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925495235,
+      "reportedAt": 1794925969465,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925495235,
+      "lastRxAt": 1794925969465,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -297,12 +297,12 @@
         "org.opencontainers.image.version": "3.0.5"
       },
       "running": true,
-      "ready": false,
+      "ready": true,
       "runningSince": 1794925485183,
-      "reportedAt": 1794925495235,
+      "reportedAt": 1794925969465,
       "wakeRequestedAt": 0,
-      "lastRx": 124019,
-      "lastRxAt": 1794925495235,
+      "lastRx": 1121156,
+      "lastRxAt": 1794925969465,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -347,10 +347,10 @@
       "running": true,
       "ready": true,
       "runningSince": 1794925474096,
-      "reportedAt": 1794925495235,
+      "reportedAt": 1794925969465,
       "wakeRequestedAt": 0,
-      "lastRx": 277358746,
-      "lastRxAt": 1794925495235,
+      "lastRx": 277444384,
+      "lastRxAt": 1794925969465,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -385,12 +385,12 @@
       "running": true,
       "ready": true,
       "runningSince": 1794925470150,
-      "reportedAt": 1794925495151,
+      "reportedAt": 1794925970059,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925495151,
+      "lastRxAt": 1794925970059,
       "lastTx": 0,
-      "lastCpu": 2477729000
+      "lastCpu": 2781945000
     }
   ]
 }

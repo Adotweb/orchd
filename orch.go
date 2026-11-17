@@ -158,6 +158,11 @@ type Machine struct {
 	Local          []LocalLease
 	SleepPending   bool
 	online         bool
+	lastHost       *HostStats
+	hostAt         int64
+	Usage          Sample
+	MemTotal       int64
+	History        []Sample
 }
 
 type AgentService struct {
@@ -166,7 +171,23 @@ type AgentService struct {
 	Running   bool              `json:"running"`
 	Labels    map[string]string `json:"labels"`
 	RxBytes   int64             `json:"rxBytes"`
+	TxBytes   int64             `json:"txBytes"`
+	CPUNs     int64             `json:"cpuNs"`
+	MemBytes  int64             `json:"memBytes"`
+	MemLimit  int64             `json:"memLimit"`
 	Logs      []string          `json:"logs,omitempty"`
+}
+
+// HostStats are cumulative whole-machine counters from the agent's /proc.
+type HostStats struct {
+	CPUTotal     uint64 `json:"cpuTotal"` // jiffies
+	CPUIdle      uint64 `json:"cpuIdle"`
+	CPUs         int    `json:"cpus"`
+	MemTotal     int64  `json:"memTotal"`
+	MemAvailable int64  `json:"memAvailable"`
+	Iface        string `json:"iface"`
+	RxBytes      int64  `json:"rxBytes"`
+	TxBytes      int64  `json:"txBytes"`
 }
 
 type AgentReport struct {
@@ -174,6 +195,30 @@ type AgentReport struct {
 	Services []AgentService   `json:"services"`
 	Local    []LocalLease     `json:"local"`
 	Events   []map[string]any `json:"events"`
+	Host     *HostStats       `json:"host,omitempty"`
+}
+
+// Sample is one point of usage history for the UI graphs.
+type Sample struct {
+	T   int64   `json:"t"`
+	CPU float64 `json:"cpu"` // percent; services: of one core, machines: of the whole box
+	Mem int64   `json:"mem"`
+	Rx  float64 `json:"rx"` // bytes/s
+	Tx  float64 `json:"tx"`
+}
+
+const historyLen = 120 // ~10 min at one sample per 5s
+
+func pushSample(h []Sample, s Sample) []Sample {
+	if n := len(h); n > 0 && s.T-h[n-1].T < 4000 {
+		h[n-1] = s // reports can come in bursts (long-poll); keep ~5s spacing
+		return h
+	}
+	h = append(h, s)
+	if len(h) > historyLen {
+		h = append([]Sample(nil), h[len(h)-historyLen:]...)
+	}
+	return h
 }
 
 type Desired struct {
@@ -555,6 +600,7 @@ func (o *Orchestrator) decideLocked(m *Machine, online bool) *powerAction {
 			}
 		} else {
 			o.log.Log("info", "machine_offline", "machineId", m.ID)
+			m.lastHost, m.Usage = nil, Sample{}
 			for _, s := range o.services {
 				if s.Machine == m.ID {
 					s.Ready, s.Running, s.RunningSince = false, false, 0
@@ -575,7 +621,10 @@ func (o *Orchestrator) decideLocked(m *Machine, online bool) *powerAction {
 		m.SleepPending = false
 		if !online {
 			if now >= m.NextWakeAt {
-				m.NextWakeAt = now + 30000
+				// One wake, then silence for longer than a full boot. Magic packets that
+				// arrive while the NIC hands over from standby to the driver can leave
+				// e1000e stuck at its 10 Mbps standby link.
+				m.NextWakeAt = now + 120000
 				if m.WakeAt == 0 {
 					m.WakeAt = now
 				}
@@ -740,6 +789,7 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 			ns.Ready, ns.lastCheck, ns.RunningSince = old.Ready, old.lastCheck, old.RunningSince
 			ns.LastRx, ns.LastRxAt, ns.WakeRequestedAt = old.LastRx, old.LastRxAt, old.WakeRequestedAt
 			ns.Logs, ns.LogsAt, ns.wantLogsUntil, ns.quietUntil = old.Logs, old.LogsAt, old.wantLogsUntil, old.quietUntil
+			ns.LastTx, ns.LastCPU, ns.Usage, ns.MemLimit, ns.History = old.LastTx, old.LastCPU, old.Usage, old.MemLimit, old.History
 		} else {
 			o.log.Log("info", "service_discovered", "service", ns.ID, "mode", ns.Mode)
 		}
@@ -750,14 +800,22 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 		if !as.Running {
 			ns.RunningSince, ns.Ready = 0, false
 		}
-		// Network activity keeps the service (and machine) leased.
-		if as.Running && ns.Activity == "net" && ns.LastRxAt > 0 && now > ns.quietUntil && as.RxBytes >= ns.LastRx {
-			elapsed := now - ns.LastRxAt
-			if elapsed > 0 && (as.RxBytes-ns.LastRx)*60000/elapsed >= ns.ActivityBytes {
-				o.ensureLeaseLocked(machineID, ns.ID, "activity:"+ns.ID, "activity", ns.IdleMs)
+		// Usage rates from cumulative counters, then activity thresholds.
+		if !as.Running {
+			ns.Usage = Sample{T: now}
+		} else if elapsed := now - ns.LastRxAt; ns.LastRxAt > 0 && elapsed > 0 &&
+			as.RxBytes >= ns.LastRx && as.TxBytes >= ns.LastTx && as.CPUNs >= ns.LastCPU {
+			u := Sample{T: now, Mem: as.MemBytes,
+				Rx:  float64(as.RxBytes-ns.LastRx) * 1000 / float64(elapsed),
+				Tx:  float64(as.TxBytes-ns.LastTx) * 1000 / float64(elapsed),
+				CPU: float64(as.CPUNs-ns.LastCPU) / float64(elapsed*1e6) * 100}
+			ns.Usage, ns.MemLimit = u, as.MemLimit
+			ns.History = pushSample(ns.History, u)
+			if reason := ns.activeReason(u); reason != "" && now > ns.quietUntil {
+				o.ensureLeaseLocked(machineID, ns.ID, "activity:"+ns.ID, "activity:"+reason, ns.IdleMs)
 			}
 		}
-		ns.LastRx, ns.LastRxAt = as.RxBytes, now
+		ns.LastRx, ns.LastTx, ns.LastCPU, ns.LastRxAt = as.RxBytes, as.TxBytes, as.CPUNs, now
 		if as.Logs != nil {
 			ns.Logs, ns.LogsAt = as.Logs, now
 		}
@@ -770,6 +828,20 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 			delete(o.services, id)
 			o.log.Log("info", "service_removed", "service", id)
 		}
+	}
+	if h := rep.Host; h != nil {
+		if p := m.lastHost; p != nil && h.CPUTotal > p.CPUTotal && now > m.hostAt {
+			el := float64(now - m.hostAt)
+			u := Sample{T: now, Mem: h.MemTotal - h.MemAvailable,
+				CPU: (1 - float64(h.CPUIdle-p.CPUIdle)/float64(h.CPUTotal-p.CPUTotal)) * 100}
+			if h.Iface == p.Iface && h.RxBytes >= p.RxBytes && h.TxBytes >= p.TxBytes {
+				u.Rx = float64(h.RxBytes-p.RxBytes) * 1000 / el
+				u.Tx = float64(h.TxBytes-p.TxBytes) * 1000 / el
+			}
+			m.Usage, m.MemTotal = u, h.MemTotal
+			m.History = pushSample(m.History, u)
+		}
+		m.lastHost, m.hostAt = h, now
 	}
 	for _, ll := range rep.Local {
 		reason := ll.Reason

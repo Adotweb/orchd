@@ -147,8 +147,8 @@ func (a *Agent) collect(cs []container) AgentReport {
 	for _, c := range cs {
 		s := AgentService{Name: c.name(), Container: c.shortName(), Running: c.State == "running", Labels: c.Labels}
 		if s.Running {
-			if rx, err := a.docker.rxBytes(c.ID); err == nil {
-				s.RxBytes = rx
+			if st, err := a.docker.stats(c.ID); err == nil {
+				s.RxBytes, s.TxBytes, s.CPUNs, s.MemBytes, s.MemLimit = st.rx, st.tx, st.cpuNs, st.mem, st.memLimit
 			}
 		}
 		if want[s.Name] || want[c.Labels["orch.name"]] {
@@ -163,7 +163,78 @@ func (a *Agent) collect(cs []container) AgentReport {
 	for _, p := range a.providers {
 		rep.Local = append(rep.Local, p.check()...)
 	}
+	rep.Host = hostStats(a.cfg.ProcPath)
 	return rep
+}
+
+// hostStats reads whole-machine counters from /proc. The agent runs with
+// pid: host and network_mode: host, so these are the host's numbers.
+func hostStats(proc string) *HostStats {
+	h := &HostStats{}
+	if b, err := os.ReadFile(filepath.Join(proc, "stat")); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			f := strings.Fields(line)
+			if len(f) > 4 && f[0] == "cpu" {
+				for i, v := range f[1:] {
+					var n uint64
+					fmt.Sscan(v, &n)
+					if i == 7 { // steal; guest columns are already included in user/nice
+						h.CPUTotal += n
+						break
+					}
+					h.CPUTotal += n
+					if i == 3 || i == 4 { // idle + iowait
+						h.CPUIdle += n
+					}
+				}
+			} else if len(f) > 0 && strings.HasPrefix(f[0], "cpu") && f[0] != "cpu" {
+				h.CPUs++
+			}
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(proc, "meminfo")); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			f := strings.Fields(line)
+			if len(f) < 2 {
+				continue
+			}
+			var kb int64
+			fmt.Sscan(f[1], &kb)
+			switch f[0] {
+			case "MemTotal:":
+				h.MemTotal = kb * 1024
+			case "MemAvailable:":
+				h.MemAvailable = kb * 1024
+			}
+		}
+	}
+	// Count only the interface carrying the default route (vmbr0, eno1, ...),
+	// so bridges and veths don't double-count the same traffic.
+	if b, err := os.ReadFile(filepath.Join(proc, "net/route")); err == nil {
+		for _, line := range strings.Split(string(b), "\n")[1:] {
+			f := strings.Fields(line)
+			if len(f) > 2 && f[1] == "00000000" {
+				h.Iface = f[0]
+				break
+			}
+		}
+	}
+	if h.Iface != "" {
+		if b, err := os.ReadFile(filepath.Join(proc, "net/dev")); err == nil {
+			for _, line := range strings.Split(string(b), "\n") {
+				name, rest, ok := strings.Cut(strings.TrimSpace(line), ":")
+				if !ok || name != h.Iface {
+					continue
+				}
+				f := strings.Fields(rest)
+				if len(f) >= 9 {
+					fmt.Sscan(f[0], &h.RxBytes)
+					fmt.Sscan(f[8], &h.TxBytes)
+				}
+			}
+		}
+	}
+	return h
 }
 
 func (a *Agent) requeue(evs []map[string]any) {
@@ -475,20 +546,45 @@ func (d *Docker) stop(id, timeout string) error {
 	return d.do("POST", fmt.Sprintf("/containers/%s/stop?t=%d", id, t), nil)
 }
 
-func (d *Docker) rxBytes(id string) (int64, error) {
+type containerStats struct {
+	rx, tx, cpuNs, mem, memLimit int64
+}
+
+// stats returns cumulative counters; the orchestrator turns them into rates.
+func (d *Docker) stats(id string) (containerStats, error) {
 	var st struct {
 		Networks map[string]struct {
 			RxBytes int64 `json:"rx_bytes"`
+			TxBytes int64 `json:"tx_bytes"`
 		} `json:"networks"`
+		CPU struct {
+			Usage struct {
+				Total int64 `json:"total_usage"`
+			} `json:"cpu_usage"`
+		} `json:"cpu_stats"`
+		Memory struct {
+			Usage int64            `json:"usage"`
+			Limit int64            `json:"limit"`
+			Stats map[string]int64 `json:"stats"`
+		} `json:"memory_stats"`
 	}
+	var out containerStats
 	if err := d.do("GET", "/containers/"+id+"/stats?stream=false&one-shot=true", &st); err != nil {
-		return 0, err
+		return out, err
 	}
-	var sum int64
-	for _, n := range st.Networks {
-		sum += n.RxBytes
+	for _, n := range st.Networks { // host-network containers report nothing here
+		out.rx += n.RxBytes
+		out.tx += n.TxBytes
 	}
-	return sum, nil // host-network containers report nothing here
+	out.cpuNs = st.CPU.Usage.Total
+	// Same as `docker stats`: usage minus reclaimable page cache.
+	cache := st.Memory.Stats["inactive_file"]                // cgroup v2
+	if v, ok := st.Memory.Stats["total_inactive_file"]; ok { // cgroup v1
+		cache = v
+	}
+	out.mem = max(st.Memory.Usage-cache, 0)
+	out.memLimit = st.Memory.Limit
+	return out, nil
 }
 
 // logs returns the last n lines; demuxes the stream format used for non-TTY containers.

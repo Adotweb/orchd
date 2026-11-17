@@ -472,6 +472,7 @@ func (o *Orchestrator) publicMachineLocked(m *Machine) map[string]any {
 		"leases":  o.leasesWhereLocked(func(l *Lease) bool { return l.MachineID == m.ID }),
 		"agent":   map[string]any{"seen": m.AgentSeen, "fresh": o.agentFreshLocked(m), "version": m.AgentVersion, "local": local},
 		"canWake": m.MAC != "" || m.Wake != nil, "canShutdown": m.Shutdown != nil || o.agentFreshLocked(m),
+		"usage": m.Usage, "memTotal": m.MemTotal, "history": nonNil(m.History),
 	}
 }
 
@@ -485,7 +486,9 @@ func (o *Orchestrator) publicServicesLocked() []map[string]any {
 				"running": s.Running, "ready": s.Ready, "runningSince": s.RunningSince, "reportedAt": s.ReportedAt,
 				"desired": map[bool]string{true: "running", false: "stopped"}[o.serviceShouldRunLocked(s)],
 				"waking":  s.WakeRequestedAt > 0,
-				"leases":  o.leasesWhereLocked(func(l *Lease) bool { return l.Service == s.ID }),
+				"usage":   s.Usage, "memLimit": s.MemLimit, "history": nonNil(s.History),
+				"thresholds": map[string]any{"bytesPerMin": s.ActivityBytes, "cpu": s.ActivityCPU, "memMb": s.ActivityMemMB},
+				"leases":     o.leasesWhereLocked(func(l *Lease) bool { return l.Service == s.ID }),
 			})
 		}
 	}
@@ -558,7 +561,7 @@ func (o *Orchestrator) wakeHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/wake/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		title, machineStatus, ready := "", "", false
+		title, machineStatus, ready, gaveUp := "", "", false, false
 		o.mu.Lock()
 		if dom, ok := strings.CutPrefix(id, "d."); ok {
 			var d *Domain
@@ -574,8 +577,15 @@ func (o *Orchestrator) wakeHandler() http.Handler {
 			}
 			title = d.Domain
 			if mid := o.machineForHostLocked(d.IP); mid != "" {
-				o.ensureLeaseLocked(mid, "", "http:"+id, "http:"+d.Domain, 30*60000)
-				machineStatus = o.machines[mid].Status
+				m := o.machines[mid]
+				// Only wake a machine that is off. If it is already up and the backend
+				// still fails, more waiting won't help: don't extend, let the lease lapse.
+				if !m.online {
+					o.ensureLeaseLocked(mid, "", "http:"+id, "http:"+d.Domain, 10*60000)
+				} else {
+					gaveUp = true
+				}
+				machineStatus = m.Status
 			} else if d.WakeOnLAN && nowMs()-o.wolLegacy[d.MAC] > 30000 {
 				o.wolLegacy[d.MAC] = nowMs()
 				go func(mac string) {
@@ -593,13 +603,26 @@ func (o *Orchestrator) wakeHandler() http.Handler {
 				return
 			}
 			title = s.Name
-			o.ensureLeaseLocked(s.Machine, s.ID, "http:"+s.ID, "http", s.IdleMs)
-			machineStatus, ready = o.machines[s.Machine].Status, s.Ready
+			m := o.machines[s.Machine]
+			// Lease while there is something to start: machine off, or service stopped.
+			// A running-but-broken service must not keep the machine awake forever.
+			if !m.online || !s.Running || nowMs()-s.RunningSince < 5*60000 {
+				o.ensureLeaseLocked(s.Machine, s.ID, "http:"+s.ID, "http", s.IdleMs)
+			} else {
+				gaveUp = true
+			}
+			machineStatus, ready = m.Status, s.Ready
+		}
+		if gaveUp && nowMs()-o.wolLegacy["warn:"+id] > 60000 {
+			o.wolLegacy["warn:"+id] = nowMs()
+			o.log.Log("warn", "wake_backend_down", "site", id, "note", "machine is up but backend fails; not extending lease")
 		}
 		o.mu.Unlock()
 
 		state := "Waking the machine..."
 		switch {
+		case gaveUp:
+			state = "The machine is up, but this service is not responding. It may not be running."
 		case ready:
 			state = "Ready, reloading..."
 		case machineStatus == "online":
@@ -622,3 +645,10 @@ const wakePage = `<!doctype html><html><head><meta charset="utf-8"><meta http-eq
 main{text-align:center}.s{width:38px;height:38px;border:3px solid #30363d;border-top-color:#58a6ff;border-radius:50%%;
 animation:r 1s linear infinite;margin:0 auto 18px}@keyframes r{to{transform:rotate(360deg)}}p{color:#8b949e}</style></head>
 <body><main><div class="s"></div><h2>Starting %s</h2><p>%s</p><p><small>This page refreshes automatically.</small></p></main></body></html>`
+
+func nonNil(h []Sample) []Sample {
+	if h == nil {
+		return []Sample{}
+	}
+	return h
+}

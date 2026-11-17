@@ -80,6 +80,11 @@
   #login.on { display: grid; }
   #login form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 12px; width: 320px; }
   .empty { color: var(--muted); padding: 18px; text-align: center; }
+  .spark { vertical-align: middle; margin-right: 6px; }
+  .usage { font-size: 12px; white-space: nowrap; line-height: 1.6; }
+  .usage .hot { color: var(--green); font-weight: 600; }
+  .membar { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .membar i { display: block; height: 100%; background: var(--violet); }
   .bar-time { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 3px; }
   .bar-time i { display: block; height: 100%; background: var(--blue); }
 </style>
@@ -199,6 +204,16 @@ function dur(ms) {
   return h + 'h ' + String(m % 60).padStart(2, '0') + 'm';
 }
 const ago = t => t ? dur(now() - t) + ' ago' : 'never';
+const rate = n => bytes(Math.round(n || 0)) + '/s';
+const pct = n => (n || 0) < 10 ? (n || 0).toFixed(1) + '%' : Math.round(n) + '%';
+function spark(values, scale, color = 'var(--blue)', w = 84, h = 20) {
+  if (!values.length) return `<svg class="spark" width="${w}" height="${h}"></svg>`;
+  const max = Math.max(scale, ...values), n = values.length;
+  const pts = values.map((v, i) => `${(n === 1 ? w : i / (n - 1) * w).toFixed(1)},${(h - 1 - v / max * (h - 2)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${color}" stroke-width="1.5" points="${pts}"/></svg>`;
+}
+const gib = n => (n / 1073741824).toFixed(1);
+const mib = n => n >= 1073741824 ? gib(n) + ' GiB' : Math.round(n / 1048576) + ' MiB';
 const bytes = n => n < 1024 ? n + ' B' : n < 1 << 20 ? (n / 1024).toFixed(1) + ' KiB' : n < 1 << 30 ? (n / 1048576).toFixed(1) + ' MiB' : (n / 1073741824).toFixed(2) + ' GiB';
 
 // ---------- tabs ----------
@@ -261,6 +276,10 @@ function renderMachines() {
         <div>Services</div><div>${svcs.length ? `${up}/${svcs.length} running` : '<span class="muted">none reported</span>'}</div>
         <div>Local activity</div><div>${local}</div>
         <div>Power</div><div>${esc(idle) || '<span class="muted">idle</span>'}</div>
+        ${m.agent.fresh && m.history.length ? `
+        <div>CPU</div><div class="usage">${spark(m.history.map(x => x.cpu), 100)}${pct(m.usage.cpu)}</div>
+        <div>RAM</div><div class="usage"><span class="membar"><i style="width:${m.memTotal ? m.usage.mem / m.memTotal * 100 : 0}%"></i></span>${gib(m.usage.mem)} / ${gib(m.memTotal)} GiB</div>
+        <div>Network</div><div class="usage">${spark(m.history.map(x => x.rx + x.tx), 1024, 'var(--violet)')}↓ ${rate(m.usage.rx)} ↑ ${rate(m.usage.tx)}</div>` : ''}
       </div>
       <div class="leases">${m.leases.map(l => leaseRow(l)).join('') || '<div class="muted small">No leases. The machine may sleep after ' + dur(m.idleMs) + ' idle.</div>'}</div>
       <div class="row">
@@ -284,7 +303,7 @@ function renderServices() {
     const svcs = state.services.filter(s => s.machine === m.id);
     if (!svcs.length) return '';
     return `<h2>${esc(m.name)} <span class="pill ${esc(m.status)}" style="vertical-align:2px">${esc(m.status)}</span></h2>
-    <table><thead><tr><th>Service</th><th>Mode</th><th>State</th><th>Routes</th><th>Leases</th><th>Health</th><th></th></tr></thead><tbody>
+    <table><thead><tr><th>Service</th><th>Mode</th><th>State</th><th>Usage</th><th>Routes</th><th>Leases</th><th>Activity</th><th></th></tr></thead><tbody>
     ${svcs.map(s => {
       const [cls, label] = stateOf(s);
       const routes = s.http.map(h => `<a href="https://${esc(h.domain)}" target="_blank">${esc(h.domain)}</a>`).join('<br>') +
@@ -293,15 +312,33 @@ function renderServices() {
       return `<tr><td><b>${esc(s.name)}</b><div class="muted small mono">${esc(s.container)}</div></td>
         <td><span class="pill ${esc(s.mode)}">${esc(s.mode)}</span><div class="muted small">idle ${dur(s.idleMs)}</div></td>
         <td><span class="pill ${cls}">${label}</span>${s.running && s.runningSince ? `<div class="muted small">up ${dur(now() - s.runningSince)}</div>` : ''}</td>
+        <td>${usageCell(s)}</td>
         <td>${routes || '<span class="muted">—</span>'}</td>
         <td>${s.leases.length ? `${s.leases.length} <span class="muted small">(${s.leases.map(l => esc(l.owner)).join(', ')})</span><div class="muted small">next expiry ${dur(soon - now())}</div>` : '<span class="muted">—</span>'}</td>
-        <td class="mono small">${esc(s.health)}<div class="muted">activity: ${esc(s.activity)}</div></td>
+        <td class="small">${activityCell(s)}<div class="muted mono">health ${esc(s.health)}</div></td>
         <td style="white-space:nowrap">
           ${s.mode === 'ondemand' ? `<button class="mini" onclick="svc('${esc(s.id)}','start')">Start 1h</button> <button class="mini danger" onclick="svc('${esc(s.id)}','stop')">Stop</button>` : ''}
           <button class="mini" onclick="openLogs('${esc(s.id)}')">Logs</button></td></tr>`;
     }).join('')}</tbody></table>`;
   }).join('');
   $('services').innerHTML = html || `<div class="card empty">No services yet. Add <code>orch.enable=true</code> labels to containers on a machine running the agent.</div>`;
+}
+
+function usageCell(s) {
+  if (!s.running || !s.history.length) return '<span class="muted">—</span>';
+  const u = s.usage, t = s.thresholds, act = s.activity.split(',');
+  const hot = (metric, over) => act.includes(metric) && over ? 'hot' : '';
+  return `<div class="usage">
+    <div>${spark(s.history.map(x => x.cpu), 100)}<span class="${hot('cpu', u.cpu >= t.cpu)}">${pct(u.cpu)}</span> cpu</div>
+    <div>${spark(s.history.map(x => x.mem), t.memMb ? t.memMb * 1048576 : 1, 'var(--violet)')}<span class="${hot('mem', t.memMb && u.mem >= t.memMb * 1048576)}">${mib(u.mem)}</span></div>
+    <div>${spark(s.history.map(x => x.rx), t.bytesPerMin / 60, 'var(--amber)')}<span class="${hot('net', u.rx * 60 >= t.bytesPerMin)}">↓ ${rate(u.rx)}</span> ↑ ${rate(u.tx)}</div></div>`;
+}
+function activityCell(s) {
+  const t = s.thresholds;
+  const parts = s.activity.split(',').map(a => ({
+    net: `net ≥ ${bytes(t.bytesPerMin)}/min`, cpu: `cpu ≥ ${t.cpu}%`, mem: `mem ≥ ${t.memMb} MiB`,
+    relay: 'relay connections', none: 'never (no activity leases)' }[a] || a));
+  return parts.map(p => `<div>${esc(p)}</div>`).join('');
 }
 
 let editing = null;

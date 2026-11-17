@@ -261,3 +261,5 @@
 {"event":"lease_created","key":"activity:hepheastus.paperless","leaseId":"94c1cf41-a6e6-4505-a6bb-99598cc01704","level":"info","machineId":"hepheastus","owner":"activity:net","service":"hepheastus.paperless","time":"2026-11-17T14:24:34.962417683Z"}
 {"event":"container_stop","level":"info","machineId":"hepheastus","ms":6289,"service":"paperless","source":"agent","time":"2026-11-17T14:24:40.388857886Z"}
 {"event":"container_start","level":"info","machineId":"hepheastus","ms":144,"service":"paperless","source":"agent","time":"2026-11-17T14:24:45.155605085Z"}
+{"event":"service_ready","level":"info","service":"hepheastus.paperless","time":"2026-11-17T14:25:07.094802699Z"}
+{"event":"agent_started","level":"info","machineId":"hepheastus","providers":"utmp,procs=screen|tmux,file=/host/run/orch.hold","source":"agent","time":"2026-11-17T14:25:35.082377912Z","version":"2.0.0"}

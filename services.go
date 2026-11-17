@@ -22,8 +22,10 @@ type Service struct {
 	HTTP          []HTTPRoute       `json:"http"`
 	L4            []L4Route         `json:"l4"`
 	Health        string            `json:"health"`
-	Activity      string            `json:"activity"` // net | relay | none
+	Activity      string            `json:"activity"` // comma list of net, cpu, mem, relay | none
 	ActivityBytes int64             `json:"activityBytes"`
+	ActivityCPU   float64           `json:"activityCpu"`   // % of one core
+	ActivityMemMB int64             `json:"activityMemMb"` // MiB
 	Labels        map[string]string `json:"labels"`
 
 	Running         bool  `json:"running"`
@@ -33,6 +35,12 @@ type Service struct {
 	WakeRequestedAt int64 `json:"wakeRequestedAt"`
 	LastRx          int64 `json:"lastRx"`
 	LastRxAt        int64 `json:"lastRxAt"`
+	LastTx          int64 `json:"lastTx"`
+	LastCPU         int64 `json:"lastCpu"`
+
+	Usage    Sample   `json:"-"`
+	MemLimit int64    `json:"-"`
+	History  []Sample `json:"-"`
 
 	Logs          []string `json:"-"`
 	LogsAt        int64    `json:"-"`
@@ -169,23 +177,43 @@ func parseService(machine, name, container string, labels map[string]string) (*S
 	}
 	sort.Slice(s.L4, func(i, j int) bool { return s.L4[i].Name < s.L4[j].Name })
 
-	s.Activity = labels["orch.activity"]
+	s.Activity = strings.ReplaceAll(strings.ToLower(labels["orch.activity"]), " ", "")
 	if s.Activity == "" {
 		s.Activity = "net"
 		if len(s.L4) > 0 {
 			s.Activity = "relay"
 		}
 	}
-	if s.Activity != "net" && s.Activity != "relay" && s.Activity != "none" {
-		return nil, fmt.Errorf("orch.activity must be net|relay|none")
+	for _, a := range strings.Split(s.Activity, ",") {
+		if a != "net" && a != "cpu" && a != "mem" && a != "relay" && a != "none" {
+			return nil, fmt.Errorf("orch.activity: unknown metric %q (use net, cpu, mem, relay or none)", a)
+		}
 	}
 	s.ActivityBytes = 16384
 	if v := labels["orch.activity.bytes"]; v != "" {
 		n, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || n < 0 {
-			return nil, fmt.Errorf("invalid orch.activity.bytes")
+			return nil, fmt.Errorf("invalid orch.activity.bytes %q (plain number of bytes per minute)", v)
 		}
 		s.ActivityBytes = n
+	}
+	s.ActivityCPU = 20
+	if v := labels["orch.activity.cpu"]; v != "" {
+		f, err := strconv.ParseFloat(strings.TrimSuffix(v, "%"), 64)
+		if err != nil || f <= 0 {
+			return nil, fmt.Errorf("invalid orch.activity.cpu %q (percent of one core, e.g. 20)", v)
+		}
+		s.ActivityCPU = f
+	}
+	if v := labels["orch.activity.mem"]; v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n <= 0 {
+			return nil, fmt.Errorf("invalid orch.activity.mem %q (MiB, e.g. 2048)", v)
+		}
+		s.ActivityMemMB = n
+	}
+	if s.has("mem") && s.ActivityMemMB == 0 {
+		return nil, fmt.Errorf("orch.activity includes mem but orch.activity.mem (MiB) is not set")
 	}
 
 	s.Health = labels["orch.health"]
@@ -193,6 +221,28 @@ func parseService(machine, name, container string, labels map[string]string) (*S
 		s.Health = defaultHealth(s)
 	}
 	return s, nil
+}
+
+func (s *Service) has(metric string) bool {
+	for _, a := range strings.Split(s.Activity, ",") {
+		if a == metric {
+			return true
+		}
+	}
+	return false
+}
+
+// activeReason returns which threshold the sample crosses, or "".
+func (s *Service) activeReason(u Sample) string {
+	switch {
+	case s.has("net") && u.Rx*60 >= float64(s.ActivityBytes):
+		return "net"
+	case s.has("cpu") && u.CPU >= s.ActivityCPU:
+		return "cpu"
+	case s.has("mem") && u.Mem >= s.ActivityMemMB<<20:
+		return "mem"
+	}
+	return ""
 }
 
 func defaultHealth(s *Service) string {
