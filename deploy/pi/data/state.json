@@ -1,13 +1,11 @@
 {
   "leases": [
     {
-      "id": "dc30ea65-dfa9-4b8a-89ac-979faa760020",
+      "id": "405f66c0-fe94-4386-8fc0-221bc242f3c5",
       "machineId": "hepheastus",
-      "service": "hepheastus.paperless",
-      "key": "activity:hepheastus.paperless",
-      "owner": "activity:cpu",
-      "createdAt": 1794929539110,
-      "expiresAt": 1794929965464
+      "owner": "manual",
+      "createdAt": 1794931026178,
+      "expiresAt": 1794941826178
     }
   ],
   "domains": [
@@ -174,10 +172,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794929876251,
+      "reportedAt": 1794931267709,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794929876251,
+      "lastRxAt": 1794931267709,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -234,10 +232,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794929876251,
+      "reportedAt": 1794931267709,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794929876251,
+      "lastRxAt": 1794931267709,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -290,15 +288,15 @@
         "org.opencontainers.image.url": "https://github.com/paperless-ngx/paperless-ngx",
         "org.opencontainers.image.version": "3.0.5"
       },
-      "running": true,
-      "ready": true,
-      "runningSince": 1794929700310,
-      "reportedAt": 1794929876251,
+      "running": false,
+      "ready": false,
+      "runningSince": 0,
+      "reportedAt": 1794931267709,
       "wakeRequestedAt": 0,
-      "lastRx": 283508,
-      "lastRxAt": 1794929876251,
-      "lastTx": 175887,
-      "lastCpu": 47859654000
+      "lastRx": 0,
+      "lastRxAt": 1794931267709,
+      "lastTx": 0,
+      "lastCpu": 0
     },
     {
       "id": "hepheastus.runner",
@@ -340,13 +338,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794929420792,
-      "reportedAt": 1794929876251,
+      "runningSince": 1794931197351,
+      "reportedAt": 1794931267709,
       "wakeRequestedAt": 0,
-      "lastRx": 278167739,
-      "lastRxAt": 1794929876251,
-      "lastTx": 824807504,
-      "lastCpu": 4137279000
+      "lastRx": 17734,
+      "lastRxAt": 1794931267709,
+      "lastTx": 14331,
+      "lastCpu": 87526000
     },
     {
       "id": "hepheastus.stirling-pdf",
@@ -402,10 +400,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794929876251,
+      "reportedAt": 1794931267709,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794929876251,
+      "lastRxAt": 1794931267709,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -439,13 +437,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794929418950,
-      "reportedAt": 1794929876276,
+      "runningSince": 1794931083716,
+      "reportedAt": 1794931264868,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794929876276,
+      "lastRxAt": 1794931264868,
       "lastTx": 0,
-      "lastCpu": 5206737000
+      "lastCpu": 6089667000
     }
   ]
 }
