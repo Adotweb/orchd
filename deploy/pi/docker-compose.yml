@@ -1,0 +1,33 @@
+# On the Pi: the orchestrator (+ optionally an agent for the Pi's own labelled containers).
+services:
+  orchestrator:
+    image: orchd:latest
+    build: ../..
+    container_name: orchd
+    command: ["orchestrator", "-config", "/config/config.json"]
+    restart: unless-stopped
+    network_mode: host # WoL broadcasts, host Caddy admin (127.0.0.1:2019), relay ports, Pi-hole
+    environment:
+      PIHOLE_PASSWORD: ${PIHOLE_PASSWORD:-}
+      TZ: Europe/Zurich
+    volumes:
+      - ./config.json:/config/config.json:ro
+      - ./data:/data # state.json, orchestrator.log
+      - /etc/caddy:/etc/caddy # host Caddy's config dir (Caddyfile + .bak)
+      - ../../../registrar/data/domains.json:/import/domains.json:ro # one-time import, remove afterwards
+      - ./ssh:/ssh:ro # only for the ssh shutdown fallback (keys + known_hosts)
+
+  agent:
+    image: orchd:latest
+    container_name: orchd-agent
+    command: ["agent"]
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      ORCH_URL: http://127.0.0.1:3000
+      MACHINE_ID: pi
+      AGENT_TOKEN: ${PI_AGENT_TOKEN}
+      AGENT_PROVIDERS: "" # the Pi never sleeps, no local leases needed
+      TZ: Europe/Zurich
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

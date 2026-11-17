@@ -1,0 +1,147 @@
+{
+  "leases": [
+    {
+      "id": "a05fbd7a-efe6-4a82-ac08-579a33cdd041",
+      "machineId": "hepheastus",
+      "owner": "manual",
+      "createdAt": 1794913722023,
+      "expiresAt": 1794924522023
+    }
+  ],
+  "domains": [
+    {
+      "domain": "ai-jobs.auth.home",
+      "ip": "127.0.0.1",
+      "port": 3200,
+      "auth": true
+    },
+    {
+      "domain": "auth.home",
+      "ip": "127.0.0.1",
+      "port": 3010
+    },
+    {
+      "domain": "cal.home",
+      "ip": "127.0.0.1",
+      "port": 1200
+    },
+    {
+      "domain": "calsync.home",
+      "ip": "127.0.0.1",
+      "port": 1210
+    },
+    {
+      "domain": "convertx.home",
+      "ip": "192.168.1.102",
+      "port": 3345,
+      "wake_on_lan": true,
+      "mac": "18:60:24:94:BD:90"
+    },
+    {
+      "domain": "dayfront.home",
+      "ip": "127.0.0.1",
+      "port": 6783
+    },
+    {
+      "domain": "dockge.auth.home",
+      "ip": "127.0.0.1",
+      "port": 5001,
+      "auth": true
+    },
+    {
+      "domain": "git.home",
+      "ip": "127.0.0.1",
+      "port": 3245
+    },
+    {
+      "domain": "gotify.home",
+      "ip": "127.0.0.1",
+      "port": 8085
+    },
+    {
+      "domain": "heph-file.home",
+      "ip": "192.168.1.102",
+      "port": 6475
+    },
+    {
+      "domain": "llama.home",
+      "ip": "192.168.1.101",
+      "port": 8080
+    },
+    {
+      "domain": "mathforge.home",
+      "ip": "127.0.0.1",
+      "port": 1310
+    },
+    {
+      "domain": "orchestrator.home",
+      "ip": "127.0.0.1",
+      "port": 3000,
+      "auth": false
+    },
+    {
+      "domain": "paperless.home",
+      "ip": "192.168.1.102",
+      "port": 8000,
+      "wake_on_lan": true,
+      "mac": "18:60:24:94:BD:90"
+    },
+    {
+      "domain": "paria-rpc.home",
+      "ip": "127.0.0.1",
+      "port": 6800
+    },
+    {
+      "domain": "pdownload.home",
+      "ip": "127.0.0.1",
+      "port": 6880
+    },
+    {
+      "domain": "pi.home",
+      "ip": "127.0.0.1",
+      "port": 8080
+    },
+    {
+      "domain": "ptorrent.home",
+      "ip": "127.0.0.1",
+      "port": 8980
+    },
+    {
+      "domain": "registrar.auth.home",
+      "ip": "127.0.0.1",
+      "port": 7887,
+      "auth": true
+    },
+    {
+      "domain": "stirling-pdf.home",
+      "ip": "192.168.1.102",
+      "port": 3466,
+      "wake_on_lan": true,
+      "mac": "18:60:24:94:BD:90"
+    },
+    {
+      "domain": "syncthing.home",
+      "ip": "127.0.0.1",
+      "port": 8384
+    },
+    {
+      "domain": "thunderbird.auth.home",
+      "ip": "127.0.0.1",
+      "port": 6901,
+      "ignore_tls": true,
+      "auth": true
+    },
+    {
+      "domain": "upsnap.home",
+      "ip": "127.0.0.1",
+      "port": 8090
+    },
+    {
+      "domain": "vaultwarden.home",
+      "ip": "127.0.0.1",
+      "port": 8071
+    }
+  ],
+  "overrides": {},
+  "services": null
+}

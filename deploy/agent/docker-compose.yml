@@ -1,0 +1,32 @@
+# On every sleepable machine (hepheastus, goliath). Copy .env.example to .env first.
+services:
+  agent:
+    image: orchd:latest
+    build: ../..
+    container_name: orchd-agent
+    command: ["agent"]
+    restart: unless-stopped
+    network_mode: host
+    pid: host # see host processes (procs provider) and nsenter into PID 1 for poweroff
+    privileged: true # needed for nsenter -> systemctl poweroff on the host
+    environment:
+      ORCH_URL: ${ORCH_URL}
+      MACHINE_ID: ${MACHINE_ID}
+      AGENT_TOKEN: ${AGENT_TOKEN}
+      # utmp: logged-in users (ssh, console, desktop) hold the machine awake
+      # procs=a|b: any process with that name holds it (screen/tmux sessions, a long job)
+      # gpu: CUDA compute processes (needs the nvidia runtime block below)
+      # file=/host/run/orch.hold: `sudo touch /run/orch.hold` keeps the machine on
+      AGENT_PROVIDERS: ${AGENT_PROVIDERS:-utmp,procs=screen|tmux,file=/host/run/orch.hold}
+      SLEEP_COMMAND: ${SLEEP_COMMAND:-nsenter -t 1 -m -u -i -n -p -- systemctl poweroff}
+      TZ: Europe/Zurich
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/utmp:/host/utmp:ro
+      - /run:/host/run:ro
+    # Goliath only, for the gpu provider:
+    # environment: { NVIDIA_VISIBLE_DEVICES: all, NVIDIA_DRIVER_CAPABILITIES: utility }
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu, utility] }]

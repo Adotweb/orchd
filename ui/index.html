@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>orchd</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #151b23; --panel2: #1c2430; --line: #2a3441; --text: #e6edf3; --muted: #8b98a8;
+    --blue: #4c9aff; --green: #3fb950; --amber: #d29922; --red: #f85149; --violet: #a371f7;
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(13,17,23,.92); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 18px; padding: 10px 22px; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  header h1 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  nav { display: flex; gap: 2px; }
+  nav button { background: none; border: 0; color: var(--muted); padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit; }
+  nav button.on { color: var(--text); background: var(--panel2); }
+  nav button:hover { color: var(--text); }
+  #conn { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); flex: none; }
+  .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .dot.red { background: var(--red); }
+  main { max-width: 1240px; margin: 0 auto; padding: 22px; }
+  section.tab { display: none; } section.tab.on { display: block; }
+  h2 { font-size: 15px; margin: 22px 0 10px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+  .pill.online, .pill.running, .pill.ready { color: var(--green); border-color: #1f4d2b; background: #12261a; }
+  .pill.starting, .pill.stopping, .pill.waking { color: var(--amber); border-color: #5a4211; background: #2a2009; }
+  .pill.offline, .pill.stopped { color: var(--muted); }
+  .pill.ondemand { color: var(--blue); border-color: #1d3c66; background: #0f1d33; }
+  .pill.pinned { color: var(--violet); border-color: #3d2a66; background: #1d1433; }
+  .pill.label { color: var(--violet); } .pill.manual { color: var(--blue); }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .spread { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 3px 10px; margin: 12px 0; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .leases { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .lease { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel2);
+    border-radius: 6px; padding: 6px 9px; font-size: 12.5px; }
+  .lease b { font-weight: 500; }
+  button, input, select { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; } button:hover { border-color: #3b4757; background: #222c3a; }
+  button.primary { background: #1f5fbf; border-color: #1f5fbf; } button.primary:hover { background: #2a6dd1; }
+  button.danger { color: #ffb4ae; } button.danger:hover { background: #3a1717; border-color: #6b2323; }
+  button.mini { padding: 2px 8px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; background: var(--panel2); }
+  tr:last-child td { border-bottom: 0; }
+  td code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  a { color: var(--blue); text-decoration: none; } a:hover { text-decoration: underline; }
+  .chip { display: inline-block; font-family: ui-monospace, monospace; font-size: 11.5px; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 4px; padding: 1px 6px; margin: 1px 3px 1px 0; }
+  form.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  form.bar label { display: flex; gap: 5px; align-items: center; color: var(--muted); }
+  #logview { background: #090c10; border: 1px solid var(--line); border-radius: 10px; height: calc(100vh - 210px); overflow: auto;
+    font: 12px/1.55 ui-monospace, monospace; padding: 10px 12px; }
+  .log { white-space: pre-wrap; word-break: break-word; border-bottom: 1px solid #141a22; padding: 2px 0; }
+  .log .t { color: #5b6573; } .log .e { color: var(--text); font-weight: 600; } .log .k { color: #7d8b9c; }
+  .log.warn .e { color: var(--amber); } .log.error .e { color: var(--red); }
+  .log .src { color: var(--violet); }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); background: var(--panel); border-left: 1px solid var(--line);
+    transform: translateX(100%); transition: transform .18s ease; z-index: 10; display: flex; flex-direction: column; }
+  #drawer.on { transform: none; box-shadow: -10px 0 40px rgba(0,0,0,.5); }
+  #drawer header { position: static; }
+  #drawer pre { flex: 1; margin: 0; overflow: auto; padding: 12px 16px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
+  #toast { position: fixed; right: 18px; bottom: 18px; padding: 10px 14px; border-radius: 8px; background: #1d3352; display: none; max-width: 460px; z-index: 20; }
+  #toast.err { background: #5c1f1f; }
+  #login { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 30; }
+  #login.on { display: grid; }
+  #login form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 12px; width: 320px; }
+  .empty { color: var(--muted); padding: 18px; text-align: center; }
+  .bar-time { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 3px; }
+  .bar-time i { display: block; height: 100%; background: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>orchd <small id="ver"></small></h1>
+  <nav id="nav">
+    <button data-tab="overview" class="on">Machines</button>
+    <button data-tab="services">Services</button>
+    <button data-tab="domains">Domains</button>
+    <button data-tab="relay">Relay</button>
+    <button data-tab="logs">Logs</button>
+  </nav>
+  <div id="conn"><span class="dot" id="conndot"></span><span id="conntext">connecting</span>
+    <button class="mini" id="logout" title="Forget token">⎋</button></div>
+</header>
+
+<main>
+  <section class="tab on" id="tab-overview">
+    <div class="grid" id="machines"></div>
+  </section>
+
+  <section class="tab" id="tab-services">
+    <div id="services"></div>
+  </section>
+
+  <section class="tab" id="tab-domains">
+    <form class="bar" id="dform">
+      <input id="d-domain" placeholder="service.home" required>
+      <input id="d-ip" value="127.0.0.1" required size="14">
+      <input id="d-port" type="number" min="1" max="65535" placeholder="port" required style="width:90px">
+      <label><input type="checkbox" id="d-ignore_tls"> Ignore TLS</label>
+      <label><input type="checkbox" id="d-auth"> SSO</label>
+      <label><input type="checkbox" id="d-token"> Token</label>
+      <label><input type="checkbox" id="d-wake_on_lan"> WOL</label>
+      <input id="d-mac" placeholder="AA:BB:CC:DD:EE:FF" hidden style="width:160px">
+      <button class="primary" id="d-save">Add</button>
+      <button type="button" id="d-cancel" hidden>Cancel</button>
+      <span style="margin-left:auto" class="row">
+        <input id="d-q" placeholder="Filter…" style="width:150px">
+        <button type="button" id="d-sync">Sync</button>
+        <button type="button" id="d-caddy">Caddyfile</button>
+        <button type="button" id="d-export">Export</button>
+        <button type="button" id="d-import">Import</button>
+        <input id="d-file" type="file" accept=".json" hidden>
+      </span>
+    </form>
+    <p class="muted small">Manual domains replace the old registrar. Label domains come from <code>orch.http.*</code> container labels;
+      you can override their auth or disable them here. A site whose backend is down shows the wake page and starts the service.</p>
+    <table><thead><tr><th>Domain</th><th>Upstream</th><th>Source</th><th>Auth</th><th>Wake</th><th></th></tr></thead><tbody id="sites"></tbody></table>
+  </section>
+
+  <section class="tab" id="tab-relay">
+    <p class="muted small">L4 routes from <code>orch.l4.*</code> labels and static <code>relays</code> in config. Raw TCP clients are held while the
+      backend boots; UDP packets are buffered and replayed; Minecraft gets a fake "sleeping" status and only logins wake it.</p>
+    <table><thead><tr><th>Listen</th><th>Backend</th><th>Route</th><th>Protocol</th><th>Active</th><th>Open</th><th>Total</th><th>Traffic</th><th>Last packet</th></tr></thead>
+      <tbody id="relay"></tbody></table>
+  </section>
+
+  <section class="tab" id="tab-logs">
+    <div class="row" style="margin-bottom:10px">
+      <input id="l-q" placeholder="Filter (event, machine, service…)" style="flex:1">
+      <select id="l-level"><option value="">all levels</option><option value="warn">warn+</option><option value="error">error</option></select>
+      <label class="muted row"><input type="checkbox" id="l-agent" checked> agents</label>
+      <button id="l-pause">Pause</button>
+      <button id="l-clear">Clear</button>
+    </div>
+    <div id="logview"></div>
+  </section>
+</main>
+
+<div id="drawer">
+  <header><b id="dr-title">Logs</b><span class="muted small" id="dr-sub"></span>
+    <span style="margin-left:auto" class="row"><label class="muted small row"><input type="checkbox" id="dr-follow" checked> follow</label>
+    <button class="mini" id="dr-close">Close</button></span></header>
+  <pre id="dr-body"></pre>
+</div>
+<div id="toast"></div>
+<div id="login"><form id="loginform"><b>orchd</b><input id="tokeninput" type="password" placeholder="API token" autofocus><button class="primary">Connect</button></form></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = sessionStorage.orchToken || '';
+let state = null, tab = 'overview', skew = 0;
+
+function toast(text, err) {
+  const t = $('toast'); t.textContent = text; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 5000);
+}
+async function api(method, path, body, raw) {
+  const res = await fetch(path, { method, body: body && JSON.stringify(body),
+    headers: { 'content-type': 'application/json', 'x-api-token': token } });
+  if (res.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+  if (raw) return res.text();
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error || res.statusText);
+  return data;
+}
+const run = fn => fn().catch(e => toast(e.message, true));
+
+function showLogin() { $('login').classList.add('on'); $('tokeninput').focus(); }
+$('loginform').onsubmit = e => { e.preventDefault(); token = $('tokeninput').value.trim(); sessionStorage.orchToken = token;
+  $('login').classList.remove('on'); refresh(); startEvents(); };
+$('logout').onclick = () => { delete sessionStorage.orchToken; token = ''; showLogin(); };
+
+// ---------- time helpers ----------
+const now = () => Date.now() + skew;
+function dur(ms) {
+  if (ms < 0) ms = 0;
+  const s = Math.round(ms / 1000);
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ' + String(s % 60).padStart(2, '0') + 's';
+  const h = Math.floor(m / 60);
+  return h + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+}
+const ago = t => t ? dur(now() - t) + ' ago' : 'never';
+const bytes = n => n < 1024 ? n + ' B' : n < 1 << 20 ? (n / 1024).toFixed(1) + ' KiB' : n < 1 << 30 ? (n / 1048576).toFixed(1) + ' MiB' : (n / 1073741824).toFixed(2) + ' GiB';
+
+// ---------- tabs ----------
+$('nav').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + tab));
+  render();
+};
+
+// ---------- data ----------
+async function refresh() {
+  if (!token) return showLogin();
+  try {
+    state = await api('GET', '/api/overview');
+    skew = state.now - Date.now();
+    $('conndot').className = 'dot green'; $('conntext').textContent = 'live';
+    $('ver').textContent = 'v' + state.version;
+    render();
+  } catch (e) {
+    $('conndot').className = 'dot red'; $('conntext').textContent = e.message;
+  }
+}
+setInterval(refresh, 2000);
+
+function render() {
+  if (!state) return;
+  if (tab === 'overview') renderMachines();
+  if (tab === 'services') renderServices();
+  if (tab === 'domains') renderSites();
+  if (tab === 'relay') renderRelay();
+}
+
+function leaseRow(l, extra = '') {
+  const left = l.expiresAt - now(), total = l.expiresAt - l.createdAt;
+  const pct = Math.max(0, Math.min(100, left / total * 100));
+  return `<div class="lease"><div style="flex:1"><b>${esc(l.owner)}</b>${l.service ? ` <span class="muted">· ${esc(l.service.split('.').slice(1).join('.'))}</span>` : ''}
+    <div class="bar-time"><i style="width:${pct}%"></i></div></div>
+    <span class="muted small">${dur(left)}</span>${extra}
+    <button class="mini" onclick="renew('${l.id}')" title="Renew for 3h">+3h</button>
+    <button class="mini danger" onclick="release('${l.id}')" title="Release">✕</button></div>`;
+}
+
+function renderMachines() {
+  $('machines').innerHTML = state.machines.map(m => {
+    const svcs = state.services.filter(s => s.machine === m.id);
+    const up = svcs.filter(s => s.running).length;
+    let idle = '';
+    if (m.idleSince && !m.alwaysOn) idle = `sleeps in ${dur(m.idleMs - (now() - m.idleSince))}`;
+    else if (m.alwaysOn) idle = 'always on';
+    else if (m.leases.length) idle = 'held awake';
+    const local = m.agent.local.map(l => `<span class="chip">${esc(l.reason || l.key)}</span>`).join('') || '<span class="muted">none</span>';
+    return `<div class="card">
+      <div class="spread"><h3><span class="dot ${m.status === 'online' ? 'green' : ['starting', 'stopping'].includes(m.status) ? 'amber' : ''}"></span>${esc(m.name)}</h3>
+        <span class="pill ${esc(m.status)}">${esc(m.status)}${m.sleepPending ? ' · sleep pending' : ''}</span></div>
+      <div class="kv">
+        <div>Address</div><div class="mono">${esc(m.address)}</div>
+        <div>Agent</div><div>${m.agent.fresh ? `<span class="dot green"></span> v${esc(m.agent.version)}` : `<span class="muted">${m.agent.seen ? 'last seen ' + ago(m.agent.seen) : 'not connected'}</span>`}</div>
+        <div>Services</div><div>${svcs.length ? `${up}/${svcs.length} running` : '<span class="muted">none reported</span>'}</div>
+        <div>Local activity</div><div>${local}</div>
+        <div>Power</div><div>${esc(idle) || '<span class="muted">idle</span>'}</div>
+      </div>
+      <div class="leases">${m.leases.map(l => leaseRow(l)).join('') || '<div class="muted small">No leases. The machine may sleep after ' + dur(m.idleMs) + ' idle.</div>'}</div>
+      <div class="row">
+        <select id="dur-${esc(m.id)}"><option value="3600000">1h</option><option value="10800000" selected>3h</option><option value="28800000">8h</option><option value="86400000">24h</option></select>
+        <button class="primary" onclick="borrow('${esc(m.id)}')">Borrow</button>
+        ${m.canWake ? `<button onclick="wake('${esc(m.id)}')">Wake</button>` : ''}
+        ${m.canShutdown && !m.alwaysOn ? `<button class="danger" onclick="sleepM('${esc(m.id)}', ${m.leases.length > 0})">Sleep</button>` : ''}
+      </div></div>`;
+  }).join('') || '<div class="empty">No machines configured.</div>';
+}
+
+function stateOf(s) {
+  if (s.ready) return ['ready', 'ready'];
+  if (s.running) return now() - s.runningSince > 120000 ? ['offline', 'unhealthy'] : ['starting', 'starting'];
+  if (s.desired === 'running') return ['waking', 'waking'];
+  return ['stopped', 'stopped'];
+}
+
+function renderServices() {
+  const html = state.machines.map(m => {
+    const svcs = state.services.filter(s => s.machine === m.id);
+    if (!svcs.length) return '';
+    return `<h2>${esc(m.name)} <span class="pill ${esc(m.status)}" style="vertical-align:2px">${esc(m.status)}</span></h2>
+    <table><thead><tr><th>Service</th><th>Mode</th><th>State</th><th>Routes</th><th>Leases</th><th>Health</th><th></th></tr></thead><tbody>
+    ${svcs.map(s => {
+      const [cls, label] = stateOf(s);
+      const routes = s.http.map(h => `<a href="https://${esc(h.domain)}" target="_blank">${esc(h.domain)}</a>`).join('<br>') +
+        (s.http.length && s.l4.length ? '<br>' : '') + s.l4.map(l => `<span class="chip">${esc(l.proto)} :${l.listen}${l.protocol !== 'raw' ? ' ' + esc(l.protocol) : ''}</span>`).join('');
+      const soon = s.leases.length ? Math.min(...s.leases.map(l => l.expiresAt)) : 0;
+      return `<tr><td><b>${esc(s.name)}</b><div class="muted small mono">${esc(s.container)}</div></td>
+        <td><span class="pill ${esc(s.mode)}">${esc(s.mode)}</span><div class="muted small">idle ${dur(s.idleMs)}</div></td>
+        <td><span class="pill ${cls}">${label}</span>${s.running && s.runningSince ? `<div class="muted small">up ${dur(now() - s.runningSince)}</div>` : ''}</td>
+        <td>${routes || '<span class="muted">—</span>'}</td>
+        <td>${s.leases.length ? `${s.leases.length} <span class="muted small">(${s.leases.map(l => esc(l.owner)).join(', ')})</span><div class="muted small">next expiry ${dur(soon - now())}</div>` : '<span class="muted">—</span>'}</td>
+        <td class="mono small">${esc(s.health)}<div class="muted">activity: ${esc(s.activity)}</div></td>
+        <td style="white-space:nowrap">
+          ${s.mode === 'ondemand' ? `<button class="mini" onclick="svc('${esc(s.id)}','start')">Start 1h</button> <button class="mini danger" onclick="svc('${esc(s.id)}','stop')">Stop</button>` : ''}
+          <button class="mini" onclick="openLogs('${esc(s.id)}')">Logs</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  }).join('');
+  $('services').innerHTML = html || `<div class="card empty">No services yet. Add <code>orch.enable=true</code> labels to containers on a machine running the agent.</div>`;
+}
+
+let editing = null;
+function renderSites() {
+  const q = $('d-q').value.toLowerCase();
+  $('sites').innerHTML = state.sites.filter(s => JSON.stringify(s).toLowerCase().includes(q)).map(s => {
+    const authSel = `<select class="mini" onchange="override('${esc(s.domain)}', {auth: this.value, disabled: ${s.disabled}})">
+      ${['', 'none', 'sso', 'token', 'sso+token'].map(a => `<option value="${a}" ${a === s.auth && a ? 'selected' : ''}>${a || 'auth: ' + esc(s.auth)}</option>`).join('')}</select>`;
+    return `<tr style="${s.disabled ? 'opacity:.45' : ''}">
+      <td class="mono"><a href="https://${esc(s.domain)}" target="_blank">${esc(s.domain)}</a>${s.conflict ? `<div class="small" style="color:var(--amber)">${esc(s.conflict)}</div>` : ''}</td>
+      <td class="mono">${esc(s.upstream)}${s.insecure ? ' <span class="chip">tls-skip</span>' : ''}</td>
+      <td><span class="pill ${esc(s.source)}">${esc(s.source)}</span>${s.service ? `<div class="muted small">${esc(s.service)}</div>` : ''}</td>
+      <td>${s.source === 'label' ? authSel : esc(s.auth)}</td>
+      <td>${s.wakeId ? '<span class="chip">wake</span>' : '<span class="muted">—</span>'}</td>
+      <td style="white-space:nowrap;text-align:right">
+        ${s.source === 'manual' ? `<button class="mini" onclick="editDomain('${esc(s.domain)}')">Edit</button> <button class="mini danger" onclick="delDomain('${esc(s.domain)}')">Delete</button>`
+          : `<button class="mini" onclick="override('${esc(s.domain)}', {disabled: ${!s.disabled}})">${s.disabled ? 'Enable' : 'Disable'}</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">No sites.</td></tr>';
+}
+
+function renderRelay() {
+  $('relay').innerHTML = state.relay.map(r => `<tr>
+    <td class="mono">${esc(r.proto)} :${r.listen}</td><td class="mono">${esc(r.backend)}</td>
+    <td>${esc(r.name)}<div class="muted small">${esc(r.machine)}</div></td><td>${esc(r.protocol)}</td>
+    <td>${r.active ? `<span class="pill running">${r.active}</span>` : '<span class="muted">0</span>'}</td><td>${r.conns}</td><td>${r.total}</td>
+    <td>${bytes(r.bytes)}</td><td class="muted">${r.lastPacket ? ago(r.lastPacket) : '—'}</td></tr>`).join('')
+    || '<tr><td colspan="9" class="empty">No relay routes.</td></tr>';
+}
+
+// ---------- actions ----------
+const borrow = id => run(async () => { await api('POST', `/api/machines/${id}/leases`, { owner: 'manual', durationMs: +$('dur-' + id).value }); toast('Lease created'); refresh(); });
+const renew = id => run(async () => { await api('POST', `/api/leases/${id}/renew`, { durationMs: 10800000 }); refresh(); });
+const release = id => run(async () => { await api('DELETE', `/api/leases/${id}`); refresh(); });
+const wake = id => run(async () => { await api('POST', `/api/machines/${id}/wake`); toast('Wake-on-LAN sent'); });
+const sleepM = (id, held) => {
+  if (held && !confirm('This machine has leases. Release them all and put it to sleep?')) return;
+  if (!held && !confirm('Put this machine to sleep now?')) return;
+  run(async () => { const r = await api('POST', `/api/machines/${id}/sleep${held ? '?force=1' : ''}`); toast('Sleep requested via ' + r.via); refresh(); });
+};
+const svc = (id, action) => run(async () => { await api('POST', `/api/services/${id}/${action}`); toast(action === 'start' ? 'Lease created, starting' : 'Leases released, stopping'); refresh(); });
+const override = (domain, ov) => run(async () => { await api('PUT', `/api/overrides/${encodeURIComponent(domain)}`, ov); toast('Applied'); refresh(); });
+
+// ---------- domains ----------
+const FLAGS = ['ignore_tls', 'auth', 'token', 'wake_on_lan'];
+async function domains() { return api('GET', '/api/domains'); }
+window.editDomain = name => run(async () => {
+  const d = (await domains()).find(x => x.domain === name); if (!d) return;
+  editing = name;
+  $('d-domain').value = d.domain; $('d-ip').value = d.ip; $('d-port').value = d.port; $('d-mac').value = d.mac || '';
+  FLAGS.forEach(f => $('d-' + f).checked = f === 'auth' ? (d.auth ?? d.domain.endsWith('.auth.home')) : !!d[f]);
+  $('d-mac').hidden = !d.wake_on_lan; $('d-save').textContent = 'Save'; $('d-cancel').hidden = false;
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+window.delDomain = name => confirm(`Delete ${name}?`) && run(async () => { await api('DELETE', '/api/domains/' + encodeURIComponent(name)); toast('Deleted'); refresh(); });
+function resetForm() { editing = null; $('dform').reset(); $('d-ip').value = '127.0.0.1'; $('d-mac').hidden = true; $('d-save').textContent = 'Add'; $('d-cancel').hidden = true; }
+$('dform').onsubmit = e => {
+  e.preventDefault();
+  const entry = { domain: $('d-domain').value.trim(), ip: $('d-ip').value.trim(), port: +$('d-port').value };
+  FLAGS.forEach(f => entry[f] = $('d-' + f).checked);
+  if (entry.wake_on_lan) entry.mac = $('d-mac').value.trim();
+  run(async () => { const r = await api('PUT', '/api/domains/' + encodeURIComponent(editing || entry.domain), entry); toast(`Applied (${r.count} domains)`); resetForm(); refresh(); });
+};
+$('d-wake_on_lan').onchange = () => $('d-mac').hidden = !$('d-wake_on_lan').checked;
+$('d-cancel').onclick = resetForm;
+$('d-q').oninput = renderSites;
+$('d-sync').onclick = () => run(async () => { const r = await api('POST', '/api/sync'); toast(`Synced ${r.count} sites`); });
+$('d-caddy').onclick = () => run(async () => openDrawer('Caddyfile', 'generated, read-only', await api('GET', '/api/caddyfile', null, true)));
+$('d-export').onclick = () => run(async () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(await domains(), null, 2)], { type: 'application/json' }));
+  a.download = 'domains.json'; a.click();
+});
+$('d-import').onclick = () => $('d-file').click();
+$('d-file').onchange = e => run(async () => {
+  const entries = JSON.parse(await e.target.files[0].text()); e.target.value = '';
+  if (!confirm(`Replace all manual domains with ${entries.length} from file?`)) return;
+  await api('PUT', '/api/domains', entries); toast('Imported'); refresh();
+});
+
+// ---------- drawer (service logs / caddyfile) ----------
+let drawerTimer = null;
+function openDrawer(title, sub, text) {
+  clearInterval(drawerTimer);
+  $('dr-title').textContent = title; $('dr-sub').textContent = sub; $('dr-body').textContent = text;
+  $('drawer').classList.add('on');
+}
+window.openLogs = id => {
+  openDrawer(id, 'requesting logs from agent…', '');
+  const load = async () => {
+    try {
+      const r = await api('GET', `/api/services/${encodeURIComponent(id)}/logs`);
+      $('dr-sub').textContent = r.at ? `fetched ${ago(r.at)}` : 'waiting for agent…';
+      const body = $('dr-body'), atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 30;
+      body.textContent = r.lines.join('\n');
+      if ($('dr-follow').checked && atBottom) body.scrollTop = body.scrollHeight;
+    } catch (e) { $('dr-sub').textContent = e.message; }
+  };
+  load(); drawerTimer = setInterval(load, 2500);
+};
+$('dr-close').onclick = () => { clearInterval(drawerTimer); $('drawer').classList.remove('on'); };
+document.addEventListener('keydown', e => e.key === 'Escape' && $('dr-close').onclick());
+
+// ---------- live logs ----------
+let paused = false, es = null;
+const MAX_LOG = 1500;
+function logLine(rec) {
+  const { time, level, event, ...rest } = rec;
+  const div = document.createElement('div');
+  div.className = 'log ' + (level || '');
+  div.dataset.level = level; div.dataset.agent = rec.source === 'agent' ? '1' : '';
+  div.dataset.text = JSON.stringify(rec).toLowerCase();
+  const kv = Object.entries(rest).filter(([k]) => k !== 'source').map(([k, v]) => `<span class="k">${esc(k)}=</span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}`).join(' ');
+  div.innerHTML = `<span class="t">${esc((time || '').replace('T', ' ').slice(0, 19))}</span> ${rec.source === 'agent' ? '<span class="src">agent</span> ' : ''}<span class="e">${esc(event)}</span> ${kv}`;
+  return div;
+}
+function visible(div) {
+  const q = $('l-q').value.toLowerCase(), lv = $('l-level').value;
+  if (q && !div.dataset.text.includes(q)) return false;
+  if (lv === 'warn' && !['warn', 'error'].includes(div.dataset.level)) return false;
+  if (lv === 'error' && div.dataset.level !== 'error') return false;
+  if (!$('l-agent').checked && div.dataset.agent) return false;
+  return true;
+}
+function addLog(rec) {
+  const v = $('logview'), atBottom = v.scrollTop + v.clientHeight >= v.scrollHeight - 40;
+  const div = logLine(rec); div.hidden = !visible(div); v.appendChild(div);
+  while (v.childElementCount > MAX_LOG) v.firstChild.remove();
+  if (atBottom && !paused) v.scrollTop = v.scrollHeight;
+}
+const refilter = () => document.querySelectorAll('#logview .log').forEach(d => d.hidden = !visible(d));
+['l-q', 'l-level', 'l-agent'].forEach(id => $(id).addEventListener('input', refilter));
+$('l-pause').onclick = () => { paused = !paused; $('l-pause').textContent = paused ? 'Resume' : 'Pause'; };
+$('l-clear').onclick = () => $('logview').innerHTML = '';
+const queued = [];
+async function startEvents() {
+  if (!token) return;
+  try { (await api('GET', '/api/logs?limit=400')).forEach(addLog); } catch { return; }
+  es?.close();
+  es = new EventSource('/api/events?token=' + encodeURIComponent(token));
+  es.onmessage = e => {
+    const rec = JSON.parse(e.data);
+    if (paused) queued.push(rec); else { while (queued.length) addLog(queued.shift()); addLog(rec); }
+    if (/lease|service|machine|shutdown|wake|container|sleep/.test(rec.event)) refreshSoon();
+  };
+}
+let soon = null;
+function refreshSoon() { clearTimeout(soon); soon = setTimeout(refresh, 250); }
+
+if (token) { refresh(); startEvents(); } else showLogin();
+</script>
+</body>
+</html>
