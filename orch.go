@@ -196,6 +196,9 @@ type AgentReport struct {
 	Local    []LocalLease     `json:"local"`
 	Events   []map[string]any `json:"events"`
 	Host     *HostStats       `json:"host,omitempty"`
+	// DockerError is set when the agent could not list containers (e.g. dockerd
+	// is shutting down). The service list is then meaningless and must not clear the cache.
+	DockerError string `json:"dockerError,omitempty"`
 }
 
 // Sample is one point of usage history for the UI graphs.
@@ -773,6 +776,25 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 
 	before := o.routeSignatureLocked()
 	seen := map[string]bool{}
+	if rep.DockerError == "" && len(rep.Services) == 0 {
+		// An empty list is what a machine reports while Docker shuts down. Never let it
+		// wipe the cache: routes must survive so the machine can be woken again.
+		for _, s := range o.services {
+			if s.Machine == machineID {
+				rep.DockerError = "empty container list"
+				break
+			}
+		}
+	}
+	if rep.DockerError != "" {
+		// Keep the cached services (and their routes) exactly as they are.
+		for id, s := range o.services {
+			if s.Machine == machineID {
+				seen[id] = true
+			}
+		}
+		rep.Services = nil
+	}
 	for _, as := range rep.Services {
 		ns, err := parseService(machineID, as.Name, as.Container, as.Labels)
 		key := machineID + "/" + as.Name

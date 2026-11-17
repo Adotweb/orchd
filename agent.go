@@ -102,10 +102,11 @@ func (a *Agent) loop() {
 	for {
 		start := time.Now()
 		containers, err := a.docker.managed()
+		rep := a.collect(containers)
 		if err != nil {
 			a.event("error", "docker_list_failed", "error", err)
+			rep.DockerError = err.Error()
 		}
-		rep := a.collect(containers)
 		d, err := a.post(rep, a.cfg.Interval)
 		if err != nil {
 			// Orchestrator unreachable: change nothing locally, just retry.

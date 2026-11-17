@@ -1,11 +1,11 @@
 {
   "leases": [
     {
-      "id": "405f66c0-fe94-4386-8fc0-221bc242f3c5",
+      "id": "7929d490-b3df-4540-b91d-8bf5c5b866a4",
       "machineId": "hepheastus",
       "owner": "manual",
-      "createdAt": 1794931026178,
-      "expiresAt": 1794941826178
+      "createdAt": 1794932181464,
+      "expiresAt": 1794942981464
     }
   ],
   "domains": [
@@ -172,10 +172,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794931267709,
+      "reportedAt": 1794932374659,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794931267709,
+      "lastRxAt": 1794932374659,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -232,10 +232,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794931267709,
+      "reportedAt": 1794932374659,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794931267709,
+      "lastRxAt": 1794932374659,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -291,10 +291,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794931267709,
+      "reportedAt": 1794932374659,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794931267709,
+      "lastRxAt": 1794932374659,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -338,13 +338,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794931197351,
-      "reportedAt": 1794931267709,
+      "runningSince": 1794932218880,
+      "reportedAt": 1794932374659,
       "wakeRequestedAt": 0,
-      "lastRx": 17734,
-      "lastRxAt": 1794931267709,
-      "lastTx": 14331,
-      "lastCpu": 87526000
+      "lastRx": 28333,
+      "lastRxAt": 1794932374659,
+      "lastTx": 27503,
+      "lastCpu": 108716000
     },
     {
       "id": "hepheastus.stirling-pdf",
@@ -400,10 +400,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794931267709,
+      "reportedAt": 1794932374659,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794931267709,
+      "lastRxAt": 1794932374659,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -438,12 +438,12 @@
       "running": true,
       "ready": true,
       "runningSince": 1794931083716,
-      "reportedAt": 1794931264868,
+      "reportedAt": 1794932372807,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794931264868,
+      "lastRxAt": 1794932372807,
       "lastTx": 0,
-      "lastCpu": 6089667000
+      "lastCpu": 6730666000
     }
   ]
 }
