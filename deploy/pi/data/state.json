@@ -1,13 +1,13 @@
 {
   "leases": [
     {
-      "id": "94c1cf41-a6e6-4505-a6bb-99598cc01704",
+      "id": "dc30ea65-dfa9-4b8a-89ac-979faa760020",
       "machineId": "hepheastus",
       "service": "hepheastus.paperless",
       "key": "activity:hepheastus.paperless",
-      "owner": "activity:net",
-      "createdAt": 1794925474962,
-      "expiresAt": 1794926043702
+      "owner": "activity:cpu",
+      "createdAt": 1794929539110,
+      "expiresAt": 1794929965464
     }
   ],
   "domains": [
@@ -101,13 +101,6 @@
       "auth": true
     },
     {
-      "domain": "stirling-pdf.home",
-      "ip": "192.168.1.102",
-      "port": 3466,
-      "wake_on_lan": true,
-      "mac": "18:60:24:94:BD:90"
-    },
-    {
       "domain": "syncthing.home",
       "ip": "127.0.0.1",
       "port": 8384
@@ -181,10 +174,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925969465,
+      "reportedAt": 1794929876251,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925969465,
+      "lastRxAt": 1794929876251,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -241,10 +234,10 @@
       "running": false,
       "ready": false,
       "runningSince": 0,
-      "reportedAt": 1794925969465,
+      "reportedAt": 1794929876251,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925969465,
+      "lastRxAt": 1794929876251,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -264,12 +257,12 @@
       ],
       "l4": [],
       "health": "tcp:8000",
-      "activity": "net",
-      "activityBytes": 128536,
+      "activity": "cpu",
+      "activityBytes": 16384,
       "activityCpu": 20,
       "activityMemMb": 0,
       "labels": {
-        "com.docker.compose.config-hash": "1c0832e878ec4f172de0005b57fe04c414e5001fb872942bff141ae7e9f1c61e",
+        "com.docker.compose.config-hash": "d51fca1d540877488bfd0a69df11fd56ab6c8ab7f7f149a8bc7f384a2537abec",
         "com.docker.compose.container-number": "1",
         "com.docker.compose.depends_on": "broker:service_started:false,gotenberg:service_started:false,tika:service_started:false,db:service_started:false",
         "com.docker.compose.image": "sha256:69a4e06ec9d17a662693341128cc6a4d717c48ac793d769bbf8748e83e37975c",
@@ -279,7 +272,8 @@
         "com.docker.compose.project.working_dir": "/home/alim/docker/paperless",
         "com.docker.compose.service": "paperless",
         "com.docker.compose.version": "5.5.0",
-        "orch.activity.bytes": "128536",
+        "orch.activity": "cpu",
+        "orch.activity.cpu": "20",
         "orch.enable": "true",
         "orch.http.domain": "paperless.home",
         "orch.http.port": "8000",
@@ -298,13 +292,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794925485183,
-      "reportedAt": 1794925969465,
+      "runningSince": 1794929700310,
+      "reportedAt": 1794929876251,
       "wakeRequestedAt": 0,
-      "lastRx": 1121156,
-      "lastRxAt": 1794925969465,
-      "lastTx": 0,
-      "lastCpu": 0
+      "lastRx": 283508,
+      "lastRxAt": 1794929876251,
+      "lastTx": 175887,
+      "lastCpu": 47859654000
     },
     {
       "id": "hepheastus.runner",
@@ -346,11 +340,72 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794925474096,
-      "reportedAt": 1794925969465,
+      "runningSince": 1794929420792,
+      "reportedAt": 1794929876251,
       "wakeRequestedAt": 0,
-      "lastRx": 277444384,
-      "lastRxAt": 1794925969465,
+      "lastRx": 278167739,
+      "lastRxAt": 1794929876251,
+      "lastTx": 824807504,
+      "lastCpu": 4137279000
+    },
+    {
+      "id": "hepheastus.stirling-pdf",
+      "machine": "hepheastus",
+      "name": "stirling-pdf",
+      "container": "stirling-pdf",
+      "mode": "ondemand",
+      "idleMs": 240000,
+      "http": [
+        {
+          "domain": "pdf.home",
+          "port": 3466,
+          "auth": "none"
+        }
+      ],
+      "l4": [],
+      "health": "tcp:3466",
+      "activity": "net",
+      "activityBytes": 16384,
+      "activityCpu": 20,
+      "activityMemMb": 0,
+      "labels": {
+        "com.docker.compose.config-hash": "fcc9f4000b622ad41ab746bab7f1abdfe788f7fac7159638d13c90f8a6d762ca",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:272c154bf8d2b18934eb05b7c63d73f8f401d7bf03ccef89b29b90bf18ca0bf1",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "stirling-pdf",
+        "com.docker.compose.project.config_files": "/home/alim/docker/stirling-pdf/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/alim/docker/stirling-pdf",
+        "com.docker.compose.service": "stirling-pdf",
+        "com.docker.compose.version": "5.5.0",
+        "maintainer": "Stirling-Tools",
+        "orch.enable": "true",
+        "orch.http.domain": "pdf.home",
+        "orch.http.port": "3466",
+        "orch.idle": "4m",
+        "orch.mode": "ondemand",
+        "org.opencontainers.image.authors": "Stirling-Tools",
+        "org.opencontainers.image.created": "2026-08-06T23:31:11.869Z",
+        "org.opencontainers.image.description": "#1 PDF Application on GitHub that lets you edit PDFs on any device anywhere",
+        "org.opencontainers.image.documentation": "https://docs.stirlingpdf.com",
+        "org.opencontainers.image.keywords": "PDF, manipulation, API, Spring Boot, React",
+        "org.opencontainers.image.licenses": "NOASSERTION",
+        "org.opencontainers.image.ref.name": "ubuntu",
+        "org.opencontainers.image.revision": "0af1b2897e2edc101bec720c8155067f7f813992",
+        "org.opencontainers.image.source": "https://github.com/Stirling-Tools/Stirling-PDF",
+        "org.opencontainers.image.title": "Stirling-PDF",
+        "org.opencontainers.image.url": "https://github.com/Stirling-Tools/Stirling-PDF",
+        "org.opencontainers.image.vendor": "Stirling-Tools",
+        "org.opencontainers.image.version": "2.14.3"
+      },
+      "running": false,
+      "ready": false,
+      "runningSince": 0,
+      "reportedAt": 1794929876251,
+      "wakeRequestedAt": 0,
+      "lastRx": 0,
+      "lastRxAt": 1794929876251,
       "lastTx": 0,
       "lastCpu": 0
     },
@@ -384,13 +439,13 @@
       },
       "running": true,
       "ready": true,
-      "runningSince": 1794925470150,
-      "reportedAt": 1794925970059,
+      "runningSince": 1794929418950,
+      "reportedAt": 1794929876276,
       "wakeRequestedAt": 0,
       "lastRx": 0,
-      "lastRxAt": 1794925970059,
+      "lastRxAt": 1794929876276,
       "lastTx": 0,
-      "lastCpu": 2781945000
+      "lastCpu": 5206737000
     }
   ]
 }

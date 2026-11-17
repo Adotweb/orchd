@@ -38,9 +38,10 @@ type Service struct {
 	LastTx          int64 `json:"lastTx"`
 	LastCPU         int64 `json:"lastCpu"`
 
-	Usage    Sample   `json:"-"`
-	MemLimit int64    `json:"-"`
-	History  []Sample `json:"-"`
+	Usage    Sample         `json:"-"`
+	MemLimit int64          `json:"-"`
+	History  []Sample       `json:"-"`
+	window   []counterPoint // cumulative counters over the last ~60s, for activity decisions
 
 	Logs          []string `json:"-"`
 	LogsAt        int64    `json:"-"`
@@ -223,6 +224,28 @@ func parseService(machine, name, container string, labels map[string]string) (*S
 	return s, nil
 }
 
+type counterPoint struct {
+	t, rx, cpu int64
+}
+
+const activityWindowMs = 60000
+
+// windowRates returns rx bytes/min and CPU % averaged over the last minute
+// (or as long as we have, once that is at least 20s). Thresholds are judged on
+// this, so short bursts (polling, health checks) don't count as "in use".
+func (s *Service) windowRates(now, rx, cpu int64) (rxPerMin, cpuPct float64, ok bool) {
+	s.window = append(s.window, counterPoint{now, rx, cpu})
+	for len(s.window) > 1 && now-s.window[1].t >= activityWindowMs {
+		s.window = s.window[1:] // keep the newest point that is still >= 60s old
+	}
+	base := s.window[0]
+	el := now - base.t
+	if el < 20000 || rx < base.rx || cpu < base.cpu {
+		return 0, 0, false
+	}
+	return float64(rx-base.rx) * 60000 / float64(el), float64(cpu-base.cpu) / float64(el*1e6) * 100, true
+}
+
 func (s *Service) has(metric string) bool {
 	for _, a := range strings.Split(s.Activity, ",") {
 		if a == metric {
@@ -232,14 +255,14 @@ func (s *Service) has(metric string) bool {
 	return false
 }
 
-// activeReason returns which threshold the sample crosses, or "".
-func (s *Service) activeReason(u Sample) string {
+// activeReason returns which threshold the one-minute averages cross, or "".
+func (s *Service) activeReason(rxPerMin, cpuPct float64, mem int64) string {
 	switch {
-	case s.has("net") && u.Rx*60 >= float64(s.ActivityBytes):
+	case s.has("net") && rxPerMin >= float64(s.ActivityBytes):
 		return "net"
-	case s.has("cpu") && u.CPU >= s.ActivityCPU:
+	case s.has("cpu") && cpuPct >= s.ActivityCPU:
 		return "cpu"
-	case s.has("mem") && u.Mem >= s.ActivityMemMB<<20:
+	case s.has("mem") && mem >= s.ActivityMemMB<<20:
 		return "mem"
 	}
 	return ""

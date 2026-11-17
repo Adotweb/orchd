@@ -790,6 +790,7 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 			ns.LastRx, ns.LastRxAt, ns.WakeRequestedAt = old.LastRx, old.LastRxAt, old.WakeRequestedAt
 			ns.Logs, ns.LogsAt, ns.wantLogsUntil, ns.quietUntil = old.Logs, old.LogsAt, old.wantLogsUntil, old.quietUntil
 			ns.LastTx, ns.LastCPU, ns.Usage, ns.MemLimit, ns.History = old.LastTx, old.LastCPU, old.Usage, old.MemLimit, old.History
+			ns.window = old.window
 		} else {
 			o.log.Log("info", "service_discovered", "service", ns.ID, "mode", ns.Mode)
 		}
@@ -802,7 +803,7 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 		}
 		// Usage rates from cumulative counters, then activity thresholds.
 		if !as.Running {
-			ns.Usage = Sample{T: now}
+			ns.Usage, ns.window = Sample{T: now}, nil
 		} else if elapsed := now - ns.LastRxAt; ns.LastRxAt > 0 && elapsed > 0 &&
 			as.RxBytes >= ns.LastRx && as.TxBytes >= ns.LastTx && as.CPUNs >= ns.LastCPU {
 			u := Sample{T: now, Mem: as.MemBytes,
@@ -811,8 +812,13 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 				CPU: float64(as.CPUNs-ns.LastCPU) / float64(elapsed*1e6) * 100}
 			ns.Usage, ns.MemLimit = u, as.MemLimit
 			ns.History = pushSample(ns.History, u)
-			if reason := ns.activeReason(u); reason != "" && now > ns.quietUntil {
-				o.ensureLeaseLocked(machineID, ns.ID, "activity:"+ns.ID, "activity:"+reason, ns.IdleMs)
+			// Only judge activity while the service should run, and not during its first minute:
+			// startup/shutdown work (migrations, workers stopping) must not lease itself.
+			if rxMin, cpuAvg, ok := ns.windowRates(now, as.RxBytes, as.CPUNs); ok && now > ns.quietUntil &&
+				o.serviceShouldRunLocked(ns) && now-ns.RunningSince >= 60000 {
+				if reason := ns.activeReason(rxMin, cpuAvg, as.MemBytes); reason != "" {
+					o.ensureLeaseLocked(machineID, ns.ID, "activity:"+ns.ID, "activity:"+reason, ns.IdleMs)
+				}
 			}
 		}
 		ns.LastRx, ns.LastTx, ns.LastCPU, ns.LastRxAt = as.RxBytes, as.TxBytes, as.CPUNs, now
