@@ -490,9 +490,12 @@ func (o *Orchestrator) leasesWhereLocked(f func(*Lease) bool) []*Lease {
 }
 
 // machineHeldLocked: a machine must stay on while it has leases or pinned services.
-func (o *Orchestrator) machineHeldLocked(id string) bool {
+// With forWake, local leases (sessions, screen/tmux, GPU, hold file) are ignored: they
+// describe a running machine and must never switch an offline one back on.
+func (o *Orchestrator) machineHeldLocked(id string, forWake ...bool) bool {
+	wake := len(forWake) > 0 && forWake[0]
 	for _, l := range o.leases {
-		if l.MachineID == id {
+		if l.MachineID == id && !(wake && strings.HasPrefix(l.Key, "local:")) {
 			return true
 		}
 	}
@@ -604,6 +607,13 @@ func (o *Orchestrator) decideLocked(m *Machine, online bool) *powerAction {
 		} else {
 			o.log.Log("info", "machine_offline", "machineId", m.ID)
 			m.lastHost, m.Usage = nil, Sample{}
+			// Local leases only mean something while the machine runs. If it went down
+			// (e.g. you shut it down at the desk), that's fine: drop them, don't re-wake.
+			for _, l := range o.leasesWhereLocked(func(l *Lease) bool {
+				return l.MachineID == m.ID && strings.HasPrefix(l.Key, "local:")
+			}) {
+				o.deleteLeaseLocked(l, "lease_dropped_offline")
+			}
 			for _, s := range o.services {
 				if s.Machine == m.ID {
 					s.Ready, s.Running, s.RunningSince = false, false, 0
@@ -617,7 +627,7 @@ func (o *Orchestrator) decideLocked(m *Machine, online bool) *powerAction {
 		m.Status = "offline"
 	}
 
-	held := o.machineHeldLocked(m.ID)
+	held := o.machineHeldLocked(m.ID, !online)
 	switch {
 	case held:
 		m.IdleSince = 0

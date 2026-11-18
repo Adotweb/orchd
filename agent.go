@@ -30,6 +30,7 @@ type agentConfig struct {
 	Providers           string
 	SleepCommand        string
 	UtmpPath            string
+	SessionsPath        string
 	ProcPath            string
 }
 
@@ -62,6 +63,7 @@ func runAgent() {
 		Providers:    envOr("AGENT_PROVIDERS", "utmp"),
 		SleepCommand: envOr("SLEEP_COMMAND", "nsenter -t 1 -m -u -i -n -p -- systemctl poweroff"),
 		UtmpPath:     envOr("UTMP_PATH", "/host/utmp"),
+		SessionsPath: envOr("SESSIONS_PATH", "/host/run/systemd/sessions"),
 		ProcPath:     envOr("PROC_PATH", "/proc"),
 	}
 	if cfg.Token == "" || cfg.Machine == "" {
@@ -366,6 +368,8 @@ func parseProviders(cfg agentConfig) []provider {
 		name, arg, _ := strings.Cut(strings.TrimSpace(item), "=")
 		switch name {
 		case "":
+		case "desktop", "sessions":
+			out = append(out, sessionProvider{path: cfg.SessionsPath, desktopOnly: name == "desktop"})
 		case "utmp":
 			out = append(out, utmpProvider{path: cfg.UtmpPath, proc: cfg.ProcPath})
 		case "procs":
@@ -417,6 +421,64 @@ func cstr(b []byte) string {
 		b = b[:i]
 	}
 	return string(b)
+}
+
+// sessionProvider reads systemd-logind's session files (/run/systemd/sessions/*).
+// "desktop": graphical sessions of real users (wayland/x11), not the login screen.
+// "sessions": every user session, including SSH and text consoles.
+// A locked screen still counts: the session is there, so the machine stays up.
+type sessionProvider struct {
+	path        string
+	desktopOnly bool
+}
+
+func (p sessionProvider) check() []LocalLease {
+	entries, err := os.ReadDir(p.path)
+	if err != nil {
+		return nil
+	}
+	var out []LocalLease
+	seen := map[string]bool{}
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".ref") || e.IsDir() {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(p.path, e.Name()))
+		if err != nil {
+			continue
+		}
+		kv := map[string]string{}
+		for _, line := range strings.Split(string(b), "\n") {
+			if k, v, ok := strings.Cut(line, "="); ok {
+				kv[k] = v
+			}
+		}
+		if kv["CLASS"] != "user" || (kv["STATE"] != "active" && kv["STATE"] != "online") {
+			continue // greeter/login screen, or a session that is closing
+		}
+		typ := kv["TYPE"]
+		graphical := typ == "wayland" || typ == "x11" || typ == "mir"
+		if p.desktopOnly && !graphical {
+			continue
+		}
+		kind := "session"
+		if graphical {
+			kind = "desktop"
+		}
+		key := kind + ":" + kv["USER"]
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		where := typ
+		if kv["SEAT"] != "" {
+			where = typ + " on " + kv["SEAT"]
+		} else if kv["REMOTE_HOST"] != "" {
+			where = typ + " from " + kv["REMOTE_HOST"]
+		}
+		out = append(out, LocalLease{Key: key, Reason: kind + " " + kv["USER"] + " (" + where + ")"})
+	}
+	return out
 }
 
 // procProvider: any process with a matching name (needs pid: host).
