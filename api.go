@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -355,6 +356,7 @@ func (o *Orchestrator) apiHandler() http.Handler {
 			"now": nowMs(), "version": version, "machines": ms, "services": o.publicServicesLocked(),
 			"leases": o.leasesWhereLocked(func(*Lease) bool { return true }), "relay": relay,
 			"sites": o.sitesLocked(o.domains), "caddy": o.cfg.Caddy.Enabled, "pihole": o.cfg.Pihole.enabled(),
+			"ssoSuffix": o.cfg.Caddy.SSOSuffix,
 		}, 200, nil
 	})
 	a("GET /api/logs", func(w http.ResponseWriter, r *http.Request) (any, int, error) {
@@ -450,11 +452,7 @@ func (o *Orchestrator) changeDomains(fn func([]Domain) ([]Domain, error)) (any, 
 }
 
 func sortDomains(d []Domain) {
-	for i := 1; i < len(d); i++ {
-		for j := i; j > 0 && d[j].Domain < d[j-1].Domain; j-- {
-			d[j], d[j-1] = d[j-1], d[j]
-		}
-	}
+	sort.Slice(d, func(i, j int) bool { return d[i].Domain < d[j].Domain })
 }
 
 func (o *Orchestrator) publicMachineLocked(m *Machine) map[string]any {
@@ -502,11 +500,7 @@ func (o *Orchestrator) servicesOnLocked(machine string) []*Service {
 			out = append(out, s)
 		}
 	}
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j].Name < out[j-1].Name; j-- {
-			out[j], out[j-1] = out[j-1], out[j]
-		}
-	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
@@ -586,8 +580,8 @@ func (o *Orchestrator) wakeHandler() http.Handler {
 					gaveUp = true
 				}
 				machineStatus = m.Status
-			} else if d.WakeOnLAN && nowMs()-o.wolLegacy[d.MAC] > 30000 {
-				o.wolLegacy[d.MAC] = nowMs()
+			} else if d.WakeOnLAN && nowMs()-o.throttle[d.MAC] > 30000 {
+				o.throttle[d.MAC] = nowMs()
 				go func(mac string) {
 					if err := sendWoL(mac, ""); err != nil {
 						o.log.Log("error", "wake_failed", "domain", dom, "error", err)
@@ -613,8 +607,8 @@ func (o *Orchestrator) wakeHandler() http.Handler {
 			}
 			machineStatus, ready = m.Status, s.Ready
 		}
-		if gaveUp && nowMs()-o.wolLegacy["warn:"+id] > 60000 {
-			o.wolLegacy["warn:"+id] = nowMs()
+		if gaveUp && nowMs()-o.throttle["warn:"+id] > 60000 {
+			o.throttle["warn:"+id] = nowMs()
 			o.log.Log("warn", "wake_backend_down", "site", id, "note", "machine is up but backend fails; not extending lease")
 		}
 		o.mu.Unlock()

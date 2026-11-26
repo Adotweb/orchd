@@ -261,7 +261,7 @@ type Orchestrator struct {
 	lastDNS    string
 	conflicts  map[string]bool
 	labelErrs  map[string]string
-	wolLegacy  map[string]int64
+	throttle   map[string]int64 // last time (ms) of rate-limited actions: legacy WoL per MAC, "warn:<site>" logs
 	ticking    sync.Mutex
 	httpClient *http.Client
 }
@@ -279,7 +279,7 @@ func newOrchestrator(cfg Config) *Orchestrator {
 		routes:     make(chan struct{}, 1),
 		conflicts:  map[string]bool{},
 		labelErrs:  map[string]string{},
-		wolLegacy:  map[string]int64{},
+		throttle:   map[string]int64{},
 		httpClient: &http.Client{Timeout: 15 * time.Second},
 	}
 	_ = os.MkdirAll(cfg.DataDir, 0o755)
@@ -806,7 +806,7 @@ func (o *Orchestrator) ingestLocked(machineID string, rep AgentReport) {
 		rep.Services = nil
 	}
 	for _, as := range rep.Services {
-		ns, err := parseService(machineID, as.Name, as.Container, as.Labels)
+		ns, err := parseService(machineID, as.Name, as.Container, as.Labels, o.cfg.Caddy)
 		key := machineID + "/" + as.Name
 		if err != nil {
 			if o.labelErrs[key] != err.Error() {

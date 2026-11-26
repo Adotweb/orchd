@@ -1,0 +1,50 @@
+{
+  "listen": "0.0.0.0:3000",
+  "wakeListen": "127.0.0.1:3001",
+  "relayBind": "0.0.0.0",
+  "apiToken": "CHANGE_ME_long_random_string",
+  "agentTokens": {
+    "pi": "CHANGE_ME_token_for_pi",
+    "desktop": "CHANGE_ME_token_for_desktop"
+  },
+  "dataDir": "/data",
+  "machines": [
+    {
+      "id": "pi",
+      "name": "Raspberry Pi",
+      "alwaysOn": true,
+      "address": "127.0.0.1",
+      "probe": { "host": "127.0.0.1", "port": 22 }
+    },
+    {
+      "id": "desktop",
+      "name": "Gaming PC",
+      "idleMs": 900000,
+      "address": "192.168.1.50",
+      "mac": "AA:BB:CC:DD:EE:FF",
+      "broadcast": "192.168.1.255:9",
+      "probe": { "host": "192.168.1.50", "port": 22 },
+      "shutdown": {
+        "command": "ssh",
+        "args": ["-i", "/ssh/desktop_ed25519", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+                 "-o", "UserKnownHostsFile=/ssh/known_hosts", "user@192.168.1.50", "sudo -n systemctl poweroff"]
+      }
+    }
+  ],
+  "caddy": {
+    "enabled": true,
+    "admin": "http://127.0.0.1:2019",
+    "caddyfile": "/etc/caddy/Caddyfile",
+    "tls": "internal",
+    "tinyauth": "127.0.0.1:3010",
+    "ssoSuffix": ".auth.home",
+    "tokenEnv": "HOMELAB_API_TOKEN",
+    "publicDomain": ""
+  },
+  "pihole": {
+    "url": "http://127.0.0.1:8080",
+    "proxyIp": "192.168.1.10",
+    "suffix": ".home"
+  },
+  "relays": []
+}

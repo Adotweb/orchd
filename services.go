@@ -88,6 +88,60 @@ func truthy(s string) bool {
 	return false
 }
 
+func falsy(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "0", "false", "no", "off":
+		return true
+	}
+	return false
+}
+
+// isPublicDomain reports whether dom is the public domain or one of its subdomains.
+func isPublicDomain(dom, public string) bool {
+	return public != "" && (dom == public || strings.HasSuffix(dom, "."+public))
+}
+
+// publicDomains expands an orch.public label into names under the public domain:
+//
+//	true              <first label of the first orch.http.domain>.<public>  (wiki.home -> wiki.example.com)
+//	@ or example.com  the public domain itself (homepage)
+//	blog              blog.<public>
+//	blog.example.com  as is
+//
+// Several values can be combined with commas: "true,@".
+func publicDomains(v string, routes []HTTPRoute, public string) ([]string, error) {
+	if public == "" {
+		return nil, fmt.Errorf("orch.public is set but caddy.publicDomain is not configured on the orchestrator")
+	}
+	if len(routes) == 0 {
+		return nil, fmt.Errorf("orch.public needs orch.http.domain and orch.http.port")
+	}
+	var out []string
+	for _, t := range strings.Split(strings.ToLower(v), ",") {
+		t = strings.TrimSpace(t)
+		var dom string
+		switch {
+		case t == "":
+			continue
+		case truthy(t):
+			dom = strings.SplitN(routes[0].Domain, ".", 2)[0] + "." + public
+		case t == "@" || t == public:
+			dom = public
+		case isPublicDomain(t, public):
+			dom = t
+		case !strings.Contains(t, "."):
+			dom = t + "." + public
+		default:
+			return nil, fmt.Errorf("orch.public: %q is not under %s", t, public)
+		}
+		if !domainRe.MatchString(dom) {
+			return nil, fmt.Errorf("orch.public: invalid domain %q", dom)
+		}
+		out = append(out, dom)
+	}
+	return out, nil
+}
+
 // parseService turns container labels into a Service.
 //
 //	orch.enable=true                   required (the agent filters on it)
@@ -96,15 +150,16 @@ func truthy(s string) bool {
 //	orch.idle=15m                      lease length for traffic/activity
 //	orch.http.domain=a.home,b.home     Caddy sites
 //	orch.http.port=8000                host port the site proxies to
-//	orch.http.auth=sso|token|none      default sso for *.auth.home
+//	orch.http.auth=sso|token|none      default sso under caddy.ssoSuffix (*.auth.home)
 //	orch.http.insecure=true            backend speaks self-signed https
+//	orch.public=true|@|name            also serve on the public domain (see publicDomains)
 //	orch.l4.<name>=tcp:25565[:25566]   relay listen[:backend] port
 //	orch.l4.<name>.protocol=minecraft  raw (default) | minecraft
 //	orch.l4.<name>.hold=90s            how long raw TCP clients are held while booting
 //	orch.health=tcp:8000|http:8000/path|minecraft:25565|udp:8211:<hex>:<hex>|delay:20s|none
 //	orch.activity=net|relay|none       default relay with l4 routes, else net
 //	orch.activity.bytes=16384          rx bytes per minute that count as "in use"
-func parseService(machine, name, container string, labels map[string]string) (*Service, error) {
+func parseService(machine, name, container string, labels map[string]string, caddy CaddyConfig) (*Service, error) {
 	if n := labels["orch.name"]; n != "" {
 		name = n
 	}
@@ -136,7 +191,7 @@ func parseService(machine, name, container string, labels map[string]string) (*S
 			auth := strings.ToLower(labels["orch.http.auth"])
 			if auth == "" {
 				auth = "none"
-				if strings.HasSuffix(dom, ".auth.home") {
+				if strings.HasSuffix(dom, caddy.SSOSuffix) {
 					auth = "sso"
 				}
 			}
@@ -144,6 +199,24 @@ func parseService(machine, name, container string, labels map[string]string) (*S
 				return nil, fmt.Errorf("orch.http.auth must be sso|token|none")
 			}
 			s.HTTP = append(s.HTTP, HTTPRoute{Domain: dom, Port: port, Auth: auth, Insecure: truthy(labels["orch.http.insecure"])})
+		}
+	}
+
+	if v := strings.TrimSpace(labels["orch.public"]); v != "" && !falsy(v) {
+		pub, err := publicDomains(v, s.HTTP, caddy.PublicDomain)
+		if err != nil {
+			return nil, err
+		}
+		have := map[string]bool{}
+		for _, r := range s.HTTP {
+			have[r.Domain] = true
+		}
+		base := s.HTTP[0]
+		for _, dom := range pub {
+			if !have[dom] {
+				have[dom] = true
+				s.HTTP = append(s.HTTP, HTTPRoute{Domain: dom, Port: base.Port, Auth: base.Auth, Insecure: base.Insecure})
+			}
 		}
 	}
 
@@ -364,7 +437,7 @@ func (o *Orchestrator) sitesLocked(domains []Domain) []Site {
 	var out []*Site
 	for _, d := range domains {
 		auth := "none"
-		if (d.Auth != nil && *d.Auth) || (d.Auth == nil && strings.HasSuffix(d.Domain, ".auth.home")) {
+		if (d.Auth != nil && *d.Auth) || (d.Auth == nil && strings.HasSuffix(d.Domain, o.cfg.Caddy.SSOSuffix)) {
 			auth = "sso"
 		}
 		if d.Token {
@@ -526,13 +599,14 @@ func (o *Orchestrator) applyRoutes(candidate []Domain) error {
 	if o.cfg.Pihole.enabled() {
 		var names []string
 		for _, s := range sites {
-			if !s.Disabled {
+			// Public names stay in public DNS (-> VPS): the Pi only serves them as plain http.
+			if !s.Disabled && !isPublicDomain(s.Domain, o.cfg.Caddy.PublicDomain) {
 				names = append(names, s.Domain)
 			}
 		}
 		sig := strings.Join(names, ",")
 		if sig != o.lastDNS {
-			if err := piholeSync(o.cfg.Pihole, names); err != nil {
+			if err := piholeSync(o.cfg.Pihole, names, o.cfg.Caddy.PublicDomain); err != nil {
 				o.log.Log("warn", "pihole_sync_failed", "error", err)
 			} else {
 				o.lastDNS = sig

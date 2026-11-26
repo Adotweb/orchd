@@ -1,7 +1,11 @@
 # orchd
 
-One Go binary (and one Docker image) that replaces the lease orchestrator, the registrar and the per-game
-relay/leaser services:
+**Wake-on-demand for your home lab.** Your always-on Raspberry Pi answers every request. Your power-hungry
+machines sleep until someone actually needs them, and go back to sleep when nobody does.
+
+orchd is one small Go binary (stdlib only, ~7 MB static, one Docker image) that ties together
+**Caddy**, **Pi-hole**, **Wake-on-LAN** and **Docker**. You describe services with labels in their own
+`docker-compose.yml`. orchd does the routing, DNS, waking, starting, stopping and sleeping.
 
 ```
                  ┌───────────────────────── Pi (always on) ─────────────────────────┐
@@ -12,167 +16,170 @@ relay/leaser services:
                  └──────────────────────────────────────────────────┬───────────────┘
                                          long-poll report  ▲         │ "paperless: running"
                                                            │         ▼ "sleep now"
-                     hepheastus / goliath:  orchd agent ── docker.sock (orch.* labels)
-                                            └ local leases: ssh/desktop sessions, screen/tmux, GPU jobs, hold file
+                     workstation / GPU box:  orchd agent ── docker.sock (orch.* labels)
+                                             └ local leases: ssh/desktop sessions, screen/tmux, GPU jobs, hold file
 ```
 
-* **Orchestrator** (`orchd orchestrator`, on the Pi): leases, Wake-on-LAN, idle shutdown, UI, Caddy + Pi-hole
-  config, the wake page and the L4 relay.
-* **Agent** (`orchd agent`, on every machine): reports labelled containers and local activity, and starts or
-  stops containers to match the desired state it gets back. Nothing executable crosses the network. The
-  orchestrator can only say "service X running/stopped" and "sleep now", and the agent only touches
-  containers with `orch.enable=true` on its own host.
+## Why
 
-No external Go dependencies: just stdlib, a ~8 MB static binary.
+A home lab tends to grow into a mix of two kinds of hardware:
 
-## Labels
+* a tiny, always-on box (a Raspberry Pi, a NUC) that runs DNS, the reverse proxy and lightweight services, and
+* one or two big machines (a workstation, a GPU server, an old gaming PC) that run the heavy stuff:
+  LLMs, game servers, Paperless, Immich, Jellyfin transcoding...
 
-Put these on containers in the services' own `docker-compose.yml`. The compose file stays the single source of
-truth, and the orchestrator caches what it has seen, so routing and waking still work while the machine is off.
+Keeping the big machines on 24/7 costs real money and noise. Switching them on and off by hand means services
+are "down" whenever you forget. orchd makes the big machines behave as if they were always on:
+**open the URL or join the game and the machine wakes up. Stop using it and it powers off.**
 
-| Label | Meaning |
+## Features
+
+**Wake on demand, on any protocol**
+* **HTTP:** when a backend is down, Caddy hands the request to orchd, which wakes the machine, starts the
+  container and shows a self-refreshing "Starting…" page that turns into your app once it's ready.
+* **TCP:** an L4 relay on the Pi accepts the connection and *holds* it while the machine boots, then splices
+  it through. The client just sees a slow connect.
+* **UDP:** packets are buffered per client and replayed once the backend is up (game servers, voice).
+* **Minecraft-aware:** server-list pings get a fake *"Sleeping - join to wake it up"* MOTD without waking
+  anything. Only a real login starts the server.
+
+**Smart, safe sleep**
+* **Lease-based:** every reason to stay awake (HTTP traffic, relay connections, a UI click, an API client) is
+  a keyed lease with an expiry. Repeated signals extend one lease and never pile up duplicates.
+* **Activity detection:** a service stays leased while it's actually used: network rx, CPU, memory or open
+  relay connections, averaged over a minute so health checks and polling don't count.
+* **Local leases:** the agent keeps a machine awake while someone is logged in (SSH/console/desktop),
+  a `screen`/`tmux` session or GPU job runs, or a hold file exists.
+* **Fenced shutdown:** the machine is only told to sleep in a response computed while no lease exists,
+  and the agent re-checks its local activity before powering off. It never pulls the plug on a session.
+
+**Zero-config routing**
+* **Labels are the source of truth:** `orch.http.domain`, `orch.l4.*` and friends live on the containers.
+  orchd generates the **Caddyfile** (validated by Caddy before it's saved) and the **Pi-hole** local DNS records.
+* **Remembers offline services:** routes for a sleeping machine stay live, so the first request can wake it.
+* **SSO and tokens:** put a site behind tinyauth forward-auth or a bearer token with one label.
+* **Public sites:** expose a service on your real domain behind a TLS-terminating VPS with `orch.public=true`.
+* **Manual domains:** route to things that aren't containers (a NAS, a router UI) from the UI or the API.
+
+**Pleasant to run**
+* **Web UI** (embedded, single file): machines with live CPU/mem/network graphs, services, leases, domains,
+  relay stats and a live log stream, plus wake/sleep/start/stop buttons.
+* **REST API + SSE** for scripts and dashboards. Grab a lease before a backup job, release it after.
+* **Secure by design:** nothing executable crosses the network. The orchestrator can only say "service X
+  running/stopped" and "sleep now". The agent only touches containers labelled `orch.enable=true`.
+* **Fast:** agents long-poll, so a new lease reaches them in milliseconds, not a poll interval later.
+
+## Use cases
+
+| You want… | orchd gives you |
 |---|---|
-| `orch.enable=true` | Required. The agent only looks at these containers. |
-| `orch.name=minecraft` | Service name (default: compose service name). ID becomes `<machine>.<name>`. |
-| `orch.mode=ondemand` | `always` (default): runs whenever the machine is up. `ondemand`: runs only while leased. `pinned`: runs and keeps the machine awake. |
-| `orch.idle=15m` | How long traffic or activity keeps it leased. |
-| `orch.http.domain=a.home,b.home` | Caddy sites → `machine-address:orch.http.port`. |
-| `orch.http.port=8000` | Published host port. |
-| `orch.http.auth=sso\|token\|none` | Default `sso` for `*.auth.home`, else `none`. |
-| `orch.http.insecure=true` | Backend speaks self-signed HTTPS. |
-| `orch.l4.<name>=tcp:25565[:25566]` | Relay port on the Pi `[:backend port]`. `udp:` works the same. |
-| `orch.l4.<name>.protocol=minecraft` | `raw` (default) or `minecraft`. |
-| `orch.l4.<name>.hold=90s` | How long raw TCP clients are held while the backend boots. |
-| `orch.health=…` | Readiness: `tcp:PORT`, `http:PORT/path`, `minecraft:PORT`, `udp:PORT:SENDHEX:EXPECTHEX`, `delay:30s`, `none`. Default is derived from the routes. |
-| `orch.activity=net\|relay\|none` | What counts as "in use". `net` = container rx bytes (default for HTTP), `relay` = open relay connections / recent UDP packets (default with L4 routes). |
-| `orch.activity.bytes=16384` | rx bytes per minute that count as use (`net`). |
-| `orch.stopTimeout=30s` | Grace period for `docker stop`. |
+| A **local LLM** (llama.cpp, Ollama, Open WebUI) on a GPU box that's off when you're not chatting | Open `llama.home`, wait ~30 s, chat. The box sleeps 15 min after the last request. |
+| A **Minecraft / Palworld / Valheim** server friends can join any time | The server list shows "Sleeping - join to wake it up". Joining boots the PC and the server. It shuts down when the last player leaves. |
+| **Paperless, Immich, Jellyfin** on a beefy machine without 24/7 power draw | First page load wakes it. Activity on the container keeps it up while you browse. |
+| **Nightly backups** to a NAS that's normally off | `POST /api/machines/nas/leases` with a key from your backup script, `DELETE` when done. |
+| A **workstation** that never shuts down while you're SSH'd in or have a tmux session running | Local leases from the agent's `utmp` and `procs` providers. |
+| A **render or training job** that must not be interrupted | The `gpu` provider holds the machine while CUDA processes run. Or just `touch /run/orch.hold`. |
+| One place to manage **all your `*.home` domains** | Caddy sites and Pi-hole records generated from labels plus manual entries, with SSO in one label. |
 
-Examples:
+## Example: an on-demand LLM on a sleeping GPU box
+
+Your Pi runs orchd, Caddy and Pi-hole. Your GPU box `goliath` is usually off.
+
+**1. Tell the orchestrator about the machine** (`config.json` on the Pi):
+
+```json
+{
+  "machines": [
+    { "id": "goliath", "address": "192.168.1.50", "mac": "AA:BB:CC:DD:EE:FF",
+      "broadcast": "192.168.1.255:9", "idleMs": 900000, "probe": { "host": "192.168.1.50", "port": 22 } }
+  ],
+  "agentTokens": { "goliath": "a-long-random-token" }
+}
+```
+
+**2. Run the agent on `goliath`** (`deploy/agent/docker-compose.yml` with `MACHINE_ID=goliath`).
+
+**3. Label the service** in goliath's own compose file:
 
 ```yaml
-# hepheastus: Minecraft replaces mc-service.js entirely
-  minecraft:
-    image: itzg/minecraft-server
-    ports: ["25565:25565"]
-    labels:
-      orch.enable: "true"
-      orch.mode: ondemand
-      orch.idle: 15m
-      orch.l4.game: tcp:25565
-      orch.l4.game.protocol: minecraft   # fake "sleeping" status, only logins wake it
-
-# Palworld (UDP)
-  palworld:
-    ports: ["8211:8211/udp"]
-    labels:
-      orch.enable: "true"
-      orch.mode: ondemand
-      orch.l4.game: udp:8211
-      orch.health: delay:60s             # tune to the real boot time
-
-# Paperless: HTTP, wakes on first request, stays up while used
-  paperless:
-    ports: ["8000:8000"]
-    labels:
-      orch.enable: "true"
-      orch.mode: ondemand
-      orch.http.domain: paperless.home
-      orch.http.port: "8000"
-
-# goliath: llama.cpp, kept alive by its own traffic
+services:
   llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
     ports: ["8080:8080"]
     labels:
       orch.enable: "true"
-      orch.mode: ondemand
-      orch.idle: 30m
+      orch.mode: ondemand          # only runs while someone uses it
+      orch.idle: 15m               # stay up 15 min after the last request
       orch.http.domain: llama.home
       orch.http.port: "8080"
       orch.health: http:8080/health
 ```
 
-The agent starts and stops existing containers. Run `docker compose up -d` (or `docker compose create`)
-once so they exist, and again after changing a compose file.
+`docker compose up -d` once so the container exists. That's it. Now:
 
-## How a wake works
+1. You open `https://llama.home`. Pi-hole resolves it to the Pi, and Caddy's proxy to goliath fails.
+2. Caddy hands the request to orchd's wake page. orchd creates a lease `http:goliath.llama` and sends a
+   Wake-on-LAN packet. You see *"Starting llama… Waking the machine"*.
+3. goliath boots (~30 s), its agent connects, gets `llama: running` back immediately and starts the container.
+4. The health check passes, the page refreshes, and you're chatting.
+5. While you use it, network activity keeps renewing the lease. 15 minutes after your last request the lease
+   expires, orchd stops the container, and once goliath is idle the agent powers it off. It doesn't do this
+   if you're still SSH'd in.
 
-* **HTTP:** Caddy proxies as usual. When the backend fails (502/503/504), Caddy's `handle_errors` rewrites to
-  `/wake/<id>` on the orchestrator's private wake listener (`127.0.0.1:3001`, not reachable via `orchestrator.home`).
-  That creates a lease and returns a 503 page that refreshes every 3s until the service answers.
-* **TCP raw:** the client is accepted and held (`hold`, default 90s) until the health check passes, then spliced.
-* **UDP:** packets are buffered per client (32 max) and replayed once ready. Replies are mapped back per session.
-* **Minecraft:** server-list pings get a "Sleeping - join to wake it up" status without waking anything. A login
-  wakes the server and gets a polite disconnect ("starting, try again in a minute").
-* The agent long-polls (`wait=5s`). A new lease reaches it in a few milliseconds, not one poll interval later.
-  In tests: lease → `docker start` in 3 ms, relay overhead on top of the boot time ~200 ms.
+On the author's home lab, a cold machine takes ~33 s to boot and the service answers ~35 s after the first
+request.
 
-## Leases and sleep
+## Quick start
 
-Every lease source uses idempotent keyed leases (`relay:tcp:25565`, `http:<svc>`, `activity:<svc>`,
-`local:session:alim@pts/0`), so repeated signals extend one lease instead of piling up duplicates.
-
-A machine sleeps after `idleMs` with **no leases and no pinned services**. With an agent connected, the
-shutdown is fenced. The orchestrator only sends `sleep: true` inside a report response it computes while
-no lease exists, and the agent re-checks its local providers before running `SLEEP_COMMAND`. Without a fresh
-agent it falls back to the machine's `shutdown` command (the old SSH method).
-
-Local providers (`AGENT_PROVIDERS`):
-
-* `utmp`: logged-in users (SSH, console, most desktop sessions)
-* `procs=screen|tmux`: any process with those names (needs `pid: host`)
-* `gpu`: CUDA compute processes via `nvidia-smi` (needs the nvidia runtime)
-* `file=/host/run/orch.hold`: `sudo touch /run/orch.hold` keeps the machine on until you delete it
-
-## API
-
-The v1 endpoints are unchanged, so existing clients keep working:
-`GET /api/machines[/:id]`, `GET /api/leases`, `POST /api/machines/:id/leases`, `POST /api/leases/:id/renew`,
-`DELETE /api/leases/:id`, `GET /api/logs`, all with `x-api-token`.
-
-Additions:
-
-* `POST /api/machines/:id/leases` accepts `"key"` (idempotent: the same key renews the existing lease, 200 instead of 201) and `"service"`.
-* `POST /api/machines/:id/wake`, `POST /api/machines/:id/sleep[?force=1]`
-* `GET /api/services`, `POST /api/services/:id/start|stop`, `GET /api/services/:id/logs`
-* Registrar-compatible: `GET|PUT /api/domains`, `PUT|DELETE /api/domains/:name`, `POST /api/sync`
-* `PUT /api/overrides/:domain` (`{"auth":"sso"}` / `{"disabled":true}` for label domains), `GET /api/sites`, `GET /api/caddyfile`
-* `GET /api/relay`, `GET /api/overview`, `GET /api/events` (SSE, `?token=` allowed)
-* `POST /api/agent/report?wait=ms`: agents only (`X-Machine-Id` + `X-Agent-Token`, one token per machine)
-
-## Deploy
+You need an always-on Linux host with Docker and [Caddy](https://caddyserver.com) installed on the host.
+[Pi-hole](https://pi-hole.net) v6 and [tinyauth](https://github.com/steveiliop56/tinyauth) are optional.
 
 ```bash
-# build once per architecture (or buildx multi-arch and push to Forgejo's registry)
-docker build -t orchd:latest .
+git clone <this repo> orchd && cd orchd
 
-# Pi
-cd deploy/pi
-cp config.example.json config.json   # set tokens; machines are pre-filled from the old config
-mkdir -p data ssh                    # ssh/: keys + known_hosts, only for the fallback shutdown
-docker compose up -d
+# Orchestrator + local agent on the always-on host
+cp deploy/pi/config.example.json deploy/pi/config.json   # machines, tokens, Caddy, Pi-hole
+cp deploy/pi/.env.example deploy/pi/.env && ln -s deploy/pi/.env .env
+mkdir -p deploy/pi/data
+docker compose up -d --build
+# UI: http://<host>:3000 (paste your apiToken)
 
-# hepheastus / goliath
-cd deploy/agent && cp .env.example .env && docker compose up -d
+# On every machine that should sleep
+cd deploy/agent && cp .env.example .env    # ORCH_URL, MACHINE_ID, AGENT_TOKEN
+docker compose up -d --build
 ```
 
-## Migrating from the Node setup
+Then add `orch.*` labels to your services and `docker compose up -d` them. The full walkthrough
+(Caddy setup, WoL prerequisites, BIOS settings, multi-arch images) is in [docs/deployment.md](docs/deployment.md).
 
-1. **Registrar:** stop it. `caddy.importDomains` imports its `domains.json` once on first start (or use
-   Import in the Domains tab). Remove the import mount afterwards. Caddy no longer needs the `wake_on_lan`
-   plugin: wake is handled by the orchestrator, so a stock Caddy build works. The `sso`/`token` snippets are kept.
-2. **Orchestrator:** `state.json` from v1 loads as-is (same lease format). `wake: {command: "wakeonlan", args: [MAC]}`
-   is handled natively, so `wakeonlan` isn't needed in the container. Prefer `"mac"` going forward.
-3. **mc-service.js:** replace it with labels on the Minecraft container (example above) and delete it.
-4. **Domains** that point at a sleepable machine's IP automatically get the wake fallback, WOL flag or not.
+## Documentation
 
-## Limitations / not yet verified
+| | |
+|---|---|
+| [Labels](docs/labels.md) | Every `orch.*` label, with examples for HTTP, TCP, UDP and Minecraft |
+| [Configuration](docs/configuration.md) | `config.json` for the orchestrator, environment variables for the agent |
+| [How it works](docs/how-it-works.md) | Leases, the power state machine, fenced sleep, the relay, the wake page |
+| [API](docs/api.md) | REST endpoints, SSE events, agent protocol |
+| [Deployment](docs/deployment.md) | Installation, Caddy/Pi-hole/WoL prerequisites, upgrading, migrating |
 
-* Tested end to end in a sandbox with a simulated agent and a fake Docker Engine API (relay hold, UDP replay,
-  Minecraft status/login, wake page, long-poll, fenced sleep, restart recovery). **Not yet run against a real
-  Caddy, Docker daemon or Pi-hole.** If Caddy rejects the generated config, nothing is saved and the old config stays live.
-* `net` activity needs container network stats. `network_mode: host` containers report none, so use
-  `orch.activity=relay` or `none` for those.
-* The utmp parser assumes glibc's 64-bit layout (x86_64 / aarch64).
-* Manual domains on a sleepable machine get a 30 min lease per wake-page hit, but no traffic-based extension
-  (there is no container to measure). Give them labels to get activity tracking.
+## Building
+
+```bash
+go build ./... && go vet ./... && go test ./...
+go run . version
+docker build -t orchd:latest .
+docker buildx build --platform linux/arm64,linux/amd64 -t <registry>/orchd:latest --push .
+```
+
+## Status and limitations
+
+orchd runs a real home lab every day: a Raspberry Pi orchestrating two Linux machines that sleep, with
+Caddy, Pi-hole and tinyauth. It's a personal project, so expect sharp edges:
+
+* Linux only for agents (it reads `/proc`, utmp and systemd-logind sessions). The utmp parser assumes glibc's
+  64-bit layout (x86_64 / aarch64).
+* `net` activity needs container network stats, which `network_mode: host` containers don't have. Use
+  `orch.activity=relay`, `cpu` or `none` for those.
+* Manual domains on a sleepable machine get a lease per wake-page hit, but no traffic-based extension
+  (there is no container to measure). Use labels for that.
+* The SSO snippet targets tinyauth's `/api/auth/caddy` forward-auth endpoint.

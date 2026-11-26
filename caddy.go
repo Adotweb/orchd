@@ -17,10 +17,15 @@ type CaddyConfig struct {
 	Admin         string `json:"admin"`         // http://127.0.0.1:2019
 	Caddyfile     string `json:"caddyfile"`     // written after Caddy accepts the config
 	TinyAuth      string `json:"tinyauth"`      // forward_auth upstream for sso
+	SSOSuffix     string `json:"ssoSuffix"`     // domains ending in this default to auth=sso (".auth.home")
+	TokenEnv      string `json:"tokenEnv"`      // Caddy env var holding the bearer token for auth=token
 	TLS           string `json:"tls"`           // "internal" (default) or "" for automatic
 	WakeUpstream  string `json:"wakeUpstream"`  // defaults to wakeListen
 	Extra         string `json:"extra"`         // appended verbatim (default: the :80 file_server)
 	ImportDomains string `json:"importDomains"` // old registrar domains.json, imported once
+	// PublicDomain (e.g. example.com): it and its subdomains are served as plain http://
+	// sites, without tls internal. A proxy in front (e.g. a VPS) terminates TLS and forwards here.
+	PublicDomain string `json:"publicDomain"`
 }
 
 func (c *CaddyConfig) defaults(wakeListen string) {
@@ -30,12 +35,22 @@ func (c *CaddyConfig) defaults(wakeListen string) {
 	if c.TinyAuth == "" {
 		c.TinyAuth = "127.0.0.1:3010"
 	}
+	if c.SSOSuffix == "" {
+		c.SSOSuffix = ".auth.home"
+	}
+	if !strings.HasPrefix(c.SSOSuffix, ".") {
+		c.SSOSuffix = "." + c.SSOSuffix
+	}
+	if c.TokenEnv == "" {
+		c.TokenEnv = "HOMELAB_API_TOKEN"
+	}
 	if c.TLS == "" {
 		c.TLS = "internal"
 	}
 	if c.TLS == "auto" {
 		c.TLS = ""
 	}
+	c.PublicDomain = strings.Trim(strings.ToLower(strings.TrimSpace(c.PublicDomain)), ".")
 	if c.WakeUpstream == "" {
 		c.WakeUpstream = wakeListen
 	}
@@ -56,17 +71,22 @@ func renderCaddy(c CaddyConfig, sites []Site) string {
 }
 
 (token) {
-    @badtoken not header Authorization "Bearer {env.HOMELAB_API_TOKEN}"
+    @badtoken not header Authorization "Bearer {env.%s}"
     respond @badtoken "Unauthorized" 401
 }
-`, c.TinyAuth)
+`, c.TinyAuth, c.TokenEnv)
 	for _, s := range sites {
 		if s.Disabled {
 			continue
 		}
-		fmt.Fprintf(&b, "\n%s {\n", s.Domain)
-		if c.TLS != "" {
-			fmt.Fprintf(&b, "    tls %s\n", c.TLS)
+		if isPublicDomain(s.Domain, c.PublicDomain) {
+			// TLS ends at the proxy in front; http:// also stops Caddy redirecting to https.
+			fmt.Fprintf(&b, "\nhttp://%s {\n", s.Domain)
+		} else {
+			fmt.Fprintf(&b, "\n%s {\n", s.Domain)
+			if c.TLS != "" {
+				fmt.Fprintf(&b, "    tls %s\n", c.TLS)
+			}
 		}
 		if strings.Contains(s.Auth, "sso") {
 			b.WriteString("    import sso\n")
@@ -161,7 +181,10 @@ func piholeCall(p PiholeConfig, method, path, sid string, body any, out any) err
 	return nil
 }
 
-func piholeSync(p PiholeConfig, names []string) error {
+// piholeSync replaces the local DNS records orchd owns (names under Suffix) with
+// names. Records under the public domain are removed too, left over from before
+// it was public.
+func piholeSync(p PiholeConfig, names []string, public string) error {
 	suffix := p.Suffix
 	if suffix == "" {
 		suffix = ".home"
@@ -193,7 +216,7 @@ func piholeSync(p PiholeConfig, names []string) error {
 	hosts := []string{}
 	for _, h := range cur.Config.DNS.Hosts { // keep entries we don't manage
 		f := strings.Fields(h)
-		if len(f) < 2 || !strings.HasSuffix(f[1], suffix) {
+		if len(f) < 2 || !(strings.HasSuffix(f[1], suffix) || isPublicDomain(f[1], public)) {
 			hosts = append(hosts, h)
 		}
 	}

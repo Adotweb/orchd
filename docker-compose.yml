@@ -1,0 +1,43 @@
+# orchd on the always-on host: the orchestrator plus an agent for that host's own labelled containers.
+# Config, state and secrets live in deploy/pi/ (config.json, .env, data/, ssh/); the root .env is a
+# symlink to deploy/pi/.env so `docker compose` here picks it up.
+#
+#   cp deploy/pi/config.example.json deploy/pi/config.json   # then edit
+#   cp deploy/pi/.env.example deploy/pi/.env && ln -s deploy/pi/.env .env
+#   docker compose up -d --build
+#
+# Machines that should sleep use deploy/agent/docker-compose.yml instead.
+services:
+  orchestrator:
+    image: orchd:latest
+    build: .
+    container_name: orchd
+    command: ["orchestrator", "-config", "/config/config.json"]
+    restart: unless-stopped
+    network_mode: host # WoL broadcasts, Caddy admin API (127.0.0.1:2019), relay ports, Pi-hole
+    environment:
+      PIHOLE_PASSWORD: ${PIHOLE_PASSWORD:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./deploy/pi/config.json:/config/config.json:ro
+      - ./deploy/pi/data:/data # state.json, orchestrator.log
+      - /etc/caddy:/etc/caddy # host Caddy's config dir (Caddyfile + .bak)
+      - ./deploy/pi/ssh:/ssh:ro # only for the ssh shutdown fallback (keys + known_hosts)
+      # Migrating from the old registrar: imported once when orchd has no domains yet.
+      # - ../registrar/data/domains.json:/import/domains.json:ro
+
+  agent:
+    image: orchd:latest
+    container_name: orchd-agent
+    command: ["agent"]
+    restart: unless-stopped
+    network_mode: host
+    depends_on: [orchestrator]
+    environment:
+      ORCH_URL: http://127.0.0.1:3000
+      MACHINE_ID: pi
+      AGENT_TOKEN: ${PI_AGENT_TOKEN}
+      AGENT_PROVIDERS: "" # the always-on host never sleeps, so no local leases needed
+      TZ: ${TZ:-UTC}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

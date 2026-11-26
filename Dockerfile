@@ -1,5 +1,5 @@
 # One image for everything: `orchd orchestrator` on the Pi, `orchd agent` on every machine.
-# Multi-arch: docker buildx build --platform linux/arm64,linux/amd64 -t git.home/alim/orchd:latest --push .
+# Multi-arch: docker buildx build --platform linux/arm64,linux/amd64 -t <registry>/orchd:latest --push .
 FROM golang:1.24-alpine AS build
 WORKDIR /src
 COPY go.mod ./

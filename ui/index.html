@@ -388,7 +388,7 @@ window.editDomain = name => run(async () => {
   const d = (await domains()).find(x => x.domain === name); if (!d) return;
   editing = name;
   $('d-domain').value = d.domain; $('d-ip').value = d.ip; $('d-port').value = d.port; $('d-mac').value = d.mac || '';
-  FLAGS.forEach(f => $('d-' + f).checked = f === 'auth' ? (d.auth ?? d.domain.endsWith('.auth.home')) : !!d[f]);
+  FLAGS.forEach(f => $('d-' + f).checked = f === 'auth' ? (d.auth ?? d.domain.endsWith(state?.ssoSuffix || '.auth.home')) : !!d[f]);
   $('d-mac').hidden = !d.wake_on_lan; $('d-save').textContent = 'Save'; $('d-cancel').hidden = false;
   scrollTo({ top: 0, behavior: 'smooth' });
 });
