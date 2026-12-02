@@ -157,6 +157,7 @@ Then add `orch.*` labels to your services and `docker compose up -d` them. The f
 | | |
 |---|---|
 | [Labels](docs/labels.md) | Every `orch.*` label, with examples for HTTP, TCP, UDP and Minecraft |
+| [Auth and public sites](docs/auth-and-public-sites.md) | SSO, bearer tokens, overrides, public domains behind a VPS, orchd's own tokens |
 | [Configuration](docs/configuration.md) | `config.json` for the orchestrator, environment variables for the agent |
 | [How it works](docs/how-it-works.md) | Leases, the power state machine, fenced sleep, the relay, the wake page |
 | [API](docs/api.md) | REST endpoints, SSE events, agent protocol |

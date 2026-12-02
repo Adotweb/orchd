@@ -46,10 +46,10 @@ Caddy has accepted it (keeping a `.bak`). If Caddy rejects a change, nothing is 
 | `admin` | `http://127.0.0.1:2019` | Caddy admin API. |
 | `caddyfile` | | Path to write the accepted config to (e.g. `/etc/caddy/Caddyfile`, mounted into the container). |
 | `tls` | `internal` | Emitted as `tls <value>` for every local site. `auto` means no `tls` line (Caddy's automatic HTTPS). |
-| `tinyauth` | `127.0.0.1:3010` | `forward_auth` upstream for `auth=sso` sites. |
+| `tinyauth` | `127.0.0.1:3010` | `forward_auth` upstream for `auth=sso` sites. See [Auth and public sites](auth-and-public-sites.md). |
 | `ssoSuffix` | `.auth.home` | Domains ending in this default to `auth=sso`. |
 | `tokenEnv` | `HOMELAB_API_TOKEN` | Env var **in Caddy's environment** that holds the bearer token for `auth=token` sites. |
-| `publicDomain` | | Serve this domain and its subdomains as plain `http://` sites behind a TLS-terminating proxy. See [labels](labels.md#public-sites). |
+| `publicDomain` | | Serve this domain and its subdomains as plain `http://` sites behind a TLS-terminating proxy. See [Auth and public sites](auth-and-public-sites.md#public-sites). |
 | `wakeUpstream` | `wakeListen` | Where Caddy reaches the wake page, if different. |
 | `extra` | `:80` file server | Appended verbatim to the end of the Caddyfile. |
 | `importDomains` | | Path to an old registrar `domains.json`, imported once when orchd has no domains yet. |

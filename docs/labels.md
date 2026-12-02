@@ -92,7 +92,8 @@ through the VPS too and get the real certificate.
 
 SSO via tinyauth is usually set up for the local domain only, so a public copy of an SSO site keeps `sso` and
 may be unreachable. Change it with an override: `PUT /api/overrides/<domain>` with `{"auth":"none"}`, or the
-Auth column in the Domains tab.
+Auth column in the Domains tab. The full picture, including the VPS side, is in
+[Auth and public sites](auth-and-public-sites.md).
 
 ## Examples
 

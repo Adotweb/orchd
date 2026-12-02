@@ -42,6 +42,7 @@ it to `caddy.caddyfile`. Before you enable it:
   [Service]
   Environment=HOMELAB_API_TOKEN=some-long-secret
   ```
+  More on auth modes and tinyauth in [Auth and public sites](auth-and-public-sites.md).
 * With `tls internal`, clients need to trust Caddy's local root CA
   (`/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt`).
 
